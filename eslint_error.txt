@@ -1,0 +1,16 @@
+
+Oops! Something went wrong! :(
+
+ESLint: 10.0.2
+
+TypeError: Key "rules": Key "@typescript-eslint/indent": Could not find "indent" in plugin "@typescript-eslint". Did you mean "@/indent"?
+    at throwRuleNotFoundError (D:\pocs\clank\node_modules\eslint\lib\config\config.js:100:16)
+    at Config.validateRulesConfig (D:\pocs\clank\node_modules\eslint\lib\config\config.js:603:5)
+    at new Config (D:\pocs\clank\node_modules\eslint\lib\config\config.js:484:9)
+    at [finalizeConfig] (D:\pocs\clank\node_modules\eslint\lib\config\flat-config-array.js:212:10)
+    at FlatConfigArray.getConfigWithStatus (D:\pocs\clank\node_modules\@eslint\config-array\dist\cjs\index.cjs:1406:55)
+    at FlatConfigArray.getConfig (D:\pocs\clank\node_modules\@eslint\config-array\dist\cjs\index.cjs:1424:15)
+    at entryFilter (D:\pocs\clank\node_modules\eslint\lib\eslint\eslint-helpers.js:323:27)
+    at async NodeHfs.<anonymous> (file:///D:/pocs/clank/node_modules/@humanfs/core/src/hfs.js:574:24)
+    at async NodeHfs.<anonymous> (file:///D:/pocs/clank/node_modules/@humanfs/core/src/hfs.js:604:6)
+    at async NodeHfs.walk (file:///D:/pocs/clank/node_modules/@humanfs/core/src/hfs.js:614:3)

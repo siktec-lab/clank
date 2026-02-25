@@ -1,0 +1,10 @@
+
+D:\pocs\clank\src\cli.ts
+   52:25  error  Unexpected control character(s) in regular expression: \x1b, \x1b, \x1b  no-control-regex
+  122:5   error  Expected a 'break' statement before 'default'                            no-fallthrough
+
+D:\pocs\clank\src\gateway.ts
+  144:24  error  Promise executor functions should not be async  no-async-promise-executor
+
+✖ 3 problems (3 errors, 0 warnings)
+

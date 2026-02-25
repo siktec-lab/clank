@@ -1,0 +1,48 @@
+{
+    "name": "clank",
+    "version": "1.0.0",
+    "description": "Clank gateway - WhatsApp, Telegram, Signal, iMessage adapters with Claude agent runtime",
+    "type": "module",
+    "main": "dist/gateway.js",
+    "bin": {
+        "clank": "./dist/cli.js"
+    },
+    "scripts": {
+        "build": "tsc",
+        "start": "tsx src/cli.ts start",
+        "chat": "tsx src/cli.ts chat",
+        "setup": "tsx src/cli.ts setup",
+        "cli": "tsx src/cli.ts",
+        "lint": "eslint src",
+        "lint-fix": "eslint src --fix"
+    },
+    "dependencies": {
+        "@ai-sdk/anthropic": "^3.0.47",
+        "@ai-sdk/openai": "^3.0.33",
+        "@composio/core": "latest",
+        "@modelcontextprotocol/sdk": "^1.27.1",
+        "@opencode-ai/sdk": "latest",
+        "@whiskeysockets/baileys": "^6.7.16",
+        "ai": "^6.0.99",
+        "dotenv": "^17.2.4",
+        "node-telegram-bot-api": "^0.66.0",
+        "oh-my-logo": "^0.4.0",
+        "pino": "^9.6.0",
+        "qrcode": "^1.5.4",
+        "qrcode-terminal": "^0.12.0",
+        "zod": "^3.24.0"
+    },
+    "devDependencies": {
+        "@eslint/js": "^10.0.1",
+        "@stylistic/eslint-plugin": "^5.9.0",
+        "@types/node": "^25.3.0",
+        "@types/node-telegram-bot-api": "^0.64.13",
+        "@types/qrcode": "^1.5.6",
+        "@types/qrcode-terminal": "^0.12.2",
+        "eslint": "^10.0.2",
+        "eslint-config-prettier": "^10.1.8",
+        "tsx": "^4.21.0",
+        "typescript": "^5.9.3",
+        "typescript-eslint": "^8.56.1"
+    }
+}
