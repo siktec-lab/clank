@@ -545,11 +545,22 @@ class Gateway {
                                 fs.mkdirSync(targetDir, { recursive: true })
                             }
 
-                            // 2. Copy blueprint markdown files
+                            // 2. Copy blueprint markdown files & evaluate templates
                             const files = fs.readdirSync(sourceDir)
                             for (const file of files) {
                                 if (file.endsWith('.md')) {
-                                    fs.copyFileSync(path.join(sourceDir, file), path.join(targetDir, file))
+                                    let content = fs.readFileSync(path.join(sourceDir, file), 'utf8')
+                                    
+                                    // Inject variables from the form submission
+                                    for (const [key, value] of Object.entries(userConfig)) {
+                                        const regex = new RegExp(`\\{\\{\\s*${key}\\s*\\}\\}`, 'g')
+                                        content = content.replace(regex, String(value))
+                                    }
+                                    
+                                    // Clear any unfilled optional templating markers
+                                    content = content.replace(/\{\{\s*[\w]+\s*\}\}/g, '')
+                                    
+                                    fs.writeFileSync(path.join(targetDir, file), content)
                                 }
                             }
 

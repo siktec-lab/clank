@@ -1,0 +1,58 @@
+{
+    "name": "Clank28 Professional",
+    "description": "Elite trading and analytics agent customized for a specific trading platform. Includes dynamic persona templating.",
+    "fields": [
+        {
+            "id": "agentName",
+            "label": "Agent Name",
+            "type": "text",
+            "required": true,
+            "default": "Clank28"
+        },
+        {
+            "id": "tradingPlatform",
+            "label": "Primary Trading Platform/Ecosystem",
+            "type": "text",
+            "required": true,
+            "default": "Poly28"
+        },
+        {
+            "id": "personaExtension",
+            "label": "Additional Persona Instructions (Optional)",
+            "type": "text",
+            "required": false
+        },
+        {
+            "id": "API_PROVIDER",
+            "label": "Preferred Provider (anthropic/openai)",
+            "type": "text",
+            "required": true,
+            "default": "anthropic"
+        },
+        {
+            "id": "ANTHROPIC_API_KEY",
+            "label": "Anthropic API Key",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "OPENAI_API_KEY",
+            "label": "OpenAI API Key",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "DISCORD_BOT_TOKEN",
+            "label": "Discord Bot Token",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "POLYMARKET_PK",
+            "label": "Polymarket Private Key (Optional)",
+            "type": "password",
+            "required": false
+        }
+    ],
+    "postOnboardingPrompt": "Initialize sequence complete. Please confirm your trading parameters, load your capabilities, and introduce yourself."
+}
