@@ -106,8 +106,6 @@ export function getCliTools(workspace: string = '~/clank') {
         fs.mkdirSync(root, { recursive: true })
     }
 
-    console.log(`[CLI Tools] Workspace: ${root}`)
-
     return {
         cli_read: tool({
             description: 'Read the contents of a file in the workspace. Returns the file text. Use relative paths from the workspace root.',

@@ -1,0 +1,11 @@
+{
+    "optionalTools": {
+        "weather": {
+            "enabled": true
+        },
+        "polymarket": {
+            "enabled": true,
+            "privateKey": "$POLYMARKET_PK"
+        }
+    }
+}

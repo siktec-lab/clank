@@ -1,5 +1,8 @@
 import 'dotenv/config'
 import http from 'http'
+import fs from 'fs'
+import path from 'path'
+import { fileURLToPath } from 'url'
 import QRCode from 'qrcode'
 import config from './config.js'
 import WhatsAppAdapter from './adapters/whatsapp.js'
@@ -12,6 +15,8 @@ import AgentRunner from './agent/runner.js'
 import CommandHandler from './commands/handler.js'
 import { Composio } from '@composio/core'
 import { ChatAdapter } from './types/index.js'
+import * as p from '@clack/prompts'
+import pc from 'picocolors'
 
 /**
  * Clank Gateway - Routes messages between messaging platforms and Claude agent
@@ -42,7 +47,7 @@ class Gateway {
         if (process.env.COMPOSIO_API_KEY) {
             this.composio = new Composio()
         } else {
-            console.warn('[Warning] COMPOSIO_API_KEY not found. Composio tools disabled.')
+            p.log.warn('COMPOSIO_API_KEY not found. Composio tools disabled.')
             this.composio = null as any
         }
         this.composioSession = null
@@ -54,12 +59,12 @@ class Gateway {
 
     async initMcpServers(): Promise<void> {
         if (!this.composio) {
-            console.log('[Composio] Disabled (no API key)')
+            p.log.warn('Composio Disabled (no API key)')
             return
         }
 
         const userId = config.agentId || 'clank-user'
-        console.log('[Composio] Initializing session for:', userId)
+        p.log.step('Composio initializing session for: ' + userId)
         try {
             this.composioSession = await this.composio.create(userId)
             this.mcpServers.composio = {
@@ -67,9 +72,9 @@ class Gateway {
                 url: this.composioSession.mcp.url,
                 headers: this.composioSession.mcp.headers
             }
-            console.log('[Composio] Session ready')
+            p.log.success('Composio session ready')
         } catch (err: any) {
-            console.error('[Composio] Failed to initialize:', err.message)
+            p.log.error('Composio failed to initialize: ' + err.message)
         }
 
     }
@@ -172,20 +177,34 @@ class Gateway {
     }
 
     async start(): Promise<void> {
-        console.log('='.repeat(50))
-        console.log('Clank Gateway Starting')
-        console.log('='.repeat(50))
-        console.log(`Agent ID: ${config.agentId}`)
-        console.log(`Workspace: ~/clank/`)
-        console.log('')
+
+        const { existsSync, readdirSync } = fs
+        const identitiesDir = path.join(process.cwd(), 'data', 'identities')
+        
+        let hasActiveIdentity = false
+        if (existsSync(identitiesDir)) {
+            const dirs = readdirSync(identitiesDir, { withFileTypes: true })
+                .filter(d => d.isDirectory())
+            if (dirs.length > 0) hasActiveIdentity = true
+        }
+
+        if (!hasActiveIdentity) {
+            p.log.warn('No active identity found. Clank is entering Onboarding Mode.')
+            const port = process.env.PORT || 4096
+            p.note(`Visit ${pc.cyan(`http://localhost:${port}`)} to configure your agent.`, 'Setup Required')
+            this.startHttpServer(true) // Start in onboarding mode
+            return
+        }
+
+        p.log.info(pc.cyan(`\n🔌 Gateway Engine Active [${config.agentId}]`))
 
         const platforms = ['whatsapp', 'imessage', 'telegram', 'signal', 'discord']
-        for (const p of platforms) {
-            const pc = (config as any)[p]
-            if (!pc?.enabled) continue
-            const dms = pc.allowedDMs?.length ? pc.allowedDMs.join(', ') : 'NONE (all blocked)'
-            const groups = pc.allowedGroups?.length ? pc.allowedGroups.join(', ') : 'NONE (all blocked)'
-            console.log(`[Security] ${p}: DMs=${dms} | Groups=${groups}`)
+        for (const plat of platforms) {
+            const platConfig = (config as any)[plat]
+            if (!platConfig?.enabled) continue
+            const dms = platConfig.allowedDMs?.length ? platConfig.allowedDMs.join(', ') : 'NONE'
+            const groups = platConfig.allowedGroups?.length ? platConfig.allowedGroups.join(', ') : 'NONE'
+            p.log.step(`[Security] ${plat}: DMs=${dms} | Groups=${groups}`)
         }
 
         await this.initMcpServers()
@@ -195,9 +214,9 @@ class Gateway {
         if (this.agentRunner.agent.provider.initialize) {
             try {
                 await this.agentRunner.agent.provider.initialize()
-                console.log('[Provider] Ready')
+                p.log.success('[Provider] Engine heated up')
             } catch (err: any) {
-                console.error('[Provider] Init failed:', err.message)
+                p.log.error(`[Provider] Init failed: ${err.message}`)
             }
         }
 
@@ -205,7 +224,7 @@ class Gateway {
 
         // Initialize WhatsApp adapter
         if (config.whatsapp.enabled) {
-            console.log('[Gateway] Initializing WhatsApp adapter...')
+            p.log.step('[Gateway] Spinning up WhatsApp adapter...')
             const whatsapp = new WhatsAppAdapter(config.whatsapp)
             this.setupAdapter(whatsapp, 'whatsapp', config.whatsapp)
             this.adapters.set('whatsapp', whatsapp)
@@ -213,13 +232,13 @@ class Gateway {
             try {
                 await whatsapp.start()
             } catch (err: any) {
-                console.error('[Gateway] WhatsApp adapter failed to start:', err.message)
+                p.log.error(`[Gateway] WhatsApp adapter failed: ${err.message}`)
             }
         }
 
         // Initialize iMessage adapter
         if (config.imessage.enabled) {
-            console.log('[Gateway] Initializing iMessage adapter...')
+            p.log.step('[Gateway] Spinning up iMessage adapter...')
             const imessage = new iMessageAdapter(config.imessage)
             this.setupAdapter(imessage, 'imessage', config.imessage)
             this.adapters.set('imessage', imessage)
@@ -227,13 +246,13 @@ class Gateway {
             try {
                 await imessage.start()
             } catch (err: any) {
-                console.error('[Gateway] iMessage adapter failed to start:', err.message)
+                p.log.error(`[Gateway] iMessage adapter failed: ${err.message}`)
             }
         }
 
 
         if (config.telegram?.enabled) {
-            console.log('[Gateway] Initializing Telegram adapter...')
+            p.log.step('[Gateway] Spinning up Telegram adapter...')
             const telegram = new TelegramAdapter(config.telegram)
             this.setupAdapter(telegram, 'telegram', config.telegram)
             this.adapters.set('telegram', telegram)
@@ -241,7 +260,7 @@ class Gateway {
             try {
                 await telegram.start()
             } catch (err: any) {
-                console.error('[Gateway] Telegram adapter failed to start:', err.message)
+                p.log.error(`[Gateway] Telegram adapter failed: ${err.message}`)
             }
         }
 
@@ -280,10 +299,44 @@ class Gateway {
         // Start HTTP server for health checks and WhatsApp QR code
         this.startHttpServer()
 
-        console.log('')
-        console.log('[Gateway] Ready and listening for messages')
-        console.log('[Gateway] Using Vercel AI SDK with memory + cron + Composio')
-        console.log('[Gateway] Commands: /help, /new, /status, /memory, /stop')
+        p.log.success('Gateway ready and listening for messages')
+        p.log.step('Using Vercel AI SDK with memory + cron + Composio')
+        p.log.message('Commands: /help, /new, /status, /memory, /stop')
+
+        const port = process.env.PORT || 4096
+        p.note(
+            `Dashboard: ${pc.cyan(`http://localhost:${port}/admin`)}\n` +
+            `QR Screen: ${pc.cyan(`http://localhost:${port}/qr`)}`, 
+            'Endpoints'
+        )
+
+        // --- Post-Onboarding Greeting Logic ---
+        const { loadIdentityConfig } = await import('./blueprints/identityConfig.js')
+        const idConfig = loadIdentityConfig(config.agentId || 'clank28')
+        
+        // If config was generated in the last 15 seconds, trigger the postOnboarding prompt
+        if (idConfig?.postOnboardingPrompt && idConfig?.onboardedAt && (Date.now() - idConfig.onboardedAt) < 15000) {
+            p.log.info('Running post-onboarding initialization...')
+            setTimeout(() => {
+                const adapter = Array.from(this.adapters.values())[0] // grab the first active adapter (discord/telegram/cli fallback)
+                if (adapter) {
+                    const fakeMessage = {
+                        chatId: 'system:onboarding',
+                        sender: 'System Admin',
+                        text: idConfig.postOnboardingPrompt,
+                        isGroup: false,
+                        fromMe: false
+                    }
+                    p.log.info(`Injecting prompt: ${idConfig.postOnboardingPrompt}`)
+                    
+                    // We directly hit the adapter's abstract event stream as if it received a message
+                    // so the gateway processes it naturally and pipes it to the AI Agent
+                    this.adapters.forEach(a => {
+                       a.emit('message', fakeMessage) 
+                    })
+                }
+            }, 3000)
+        }
     }
 
     setupAdapter(adapter: ChatAdapter, platform: string, platformConfig: any): void {
@@ -378,10 +431,43 @@ class Gateway {
         })
     }
 
-    startHttpServer(): void {
+    startHttpServer(onboardingMode: boolean = false): void {
         const port = process.env.PORT || 4096
+        const __filename = fileURLToPath(import.meta.url)
+        const __dirname = path.dirname(__filename)
 
         this.httpServer = http.createServer(async (req, res) => {
+            res.setHeader('Access-Control-Allow-Origin', '*')
+
+            if (req.url === '/admin') {
+                try {
+                    // Try src/admin or dist/admin depending on where we are running
+                    const isDist = __dirname.endsWith('dist')
+                    const htmlPath = path.join(__dirname, isDist ? '../src/admin/index.html' : 'admin/index.html')
+                    const html = fs.readFileSync(htmlPath, 'utf8')
+                    res.writeHead(200, { 'Content-Type': 'text/html' })
+                    res.end(html)
+                } catch (err: any) {
+                    res.writeHead(500, { 'Content-Type': 'text/plain' })
+                    res.end('Admin dashboard not found: ' + err.message)
+                }
+                return
+            }
+
+            if (req.url === '/styles.css') {
+                try {
+                    const isDist = __dirname.endsWith('dist')
+                    const cssPath = path.join(__dirname, isDist ? '../src/admin/styles.css' : 'admin/styles.css')
+                    const css = fs.readFileSync(cssPath, 'utf8')
+                    res.writeHead(200, { 'Content-Type': 'text/css' })
+                    res.end(css)
+                } catch (err: any) {
+                    res.writeHead(404, { 'Content-Type': 'text/plain' })
+                    res.end('Not found')
+                }
+                return
+            }
+
             if (req.url === '/qr') {
                 const wa = this.adapters.get('whatsapp')
                 if (!wa || !wa.latestQr) {
@@ -402,17 +488,162 @@ class Gateway {
                 return
             }
 
-            // Health check / status
-            res.writeHead(200, { 'Content-Type': 'application/json' })
-            const adaptersStatus: Record<string, any> = {}
-            for (const [name, adapter] of this.adapters) {
-                adaptersStatus[name] = { connected: !!adapter.sock || !!adapter.bot }
+            // --- ONBOARDING ROUTES ---
+            if (onboardingMode) {
+                if (req.method === 'GET' && (req.url === '/' || req.url === '/admin')) {
+                    try {
+                        const isDist = __dirname.endsWith('dist')
+                        const htmlPath = path.join(__dirname, isDist ? '../src/admin/onboarding.html' : 'admin/onboarding.html')
+                        const html = fs.readFileSync(htmlPath, 'utf8')
+                        res.writeHead(200, { 'Content-Type': 'text/html' })
+                        res.end(html)
+                    } catch (err: any) {
+                        res.writeHead(500, { 'Content-Type': 'text/plain' })
+                        res.end('Onboarding UI not found: ' + err.message)
+                    }
+                    return
+                }
+
+                if (req.method === 'GET' && req.url === '/api/blueprints') {
+                    try {
+                        const isDist = __dirname.endsWith('dist')
+                        const blueprintsDir = path.join(__dirname, isDist ? '../src/blueprints' : 'blueprints')
+                        const dirs = fs.readdirSync(blueprintsDir, { withFileTypes: true }).filter(d => d.isDirectory())
+                        
+                        const blueprints = []
+                        for (const dir of dirs) {
+                            if (dir.name === 'parts') continue // skip shared parts
+                            const onboardPath = path.join(blueprintsDir, dir.name, 'onboarding.json')
+                            if (fs.existsSync(onboardPath)) {
+                                const data = JSON.parse(fs.readFileSync(onboardPath, 'utf8'))
+                                blueprints.push({ id: dir.name, ...data })
+                            }
+                        }
+                        res.writeHead(200, { 'Content-Type': 'application/json' })
+                        res.end(JSON.stringify({ blueprints }))
+                    } catch (err: any) {
+                        res.writeHead(500, { 'Content-Type': 'application/json' })
+                        res.end(JSON.stringify({ error: err.message }))
+                    }
+                    return
+                }
+
+                if (req.method === 'POST' && req.url === '/api/onboard') {
+                    let body = ''
+                    req.on('data', chunk => body += chunk.toString())
+                    req.on('end', async () => {
+                        try {
+                            const data = JSON.parse(body)
+                            const { blueprintId, config: userConfig } = data
+                            
+                            // 1. Create Identity Folder
+                            const isDist = __dirname.endsWith('dist')
+                            const sourceDir = path.join(__dirname, isDist ? '../src/blueprints' : 'blueprints', blueprintId)
+                            const targetDir = path.join(process.cwd(), 'data', 'identities', blueprintId)
+                            
+                            if (!fs.existsSync(targetDir)) {
+                                fs.mkdirSync(targetDir, { recursive: true })
+                            }
+
+                            // 2. Copy blueprint markdown files
+                            const files = fs.readdirSync(sourceDir)
+                            for (const file of files) {
+                                if (file.endsWith('.md')) {
+                                    fs.copyFileSync(path.join(sourceDir, file), path.join(targetDir, file))
+                                }
+                            }
+
+                            // 3. Generate Secret ID & Save Config
+                            const crypto = await import('crypto')
+                            const finalConfig = {
+                                ...userConfig,
+                                secretId: crypto.randomBytes(32).toString('hex'),
+                                originalBlueprint: blueprintId,
+                                onboardedAt: Date.now()
+                            }
+                            fs.writeFileSync(path.join(targetDir, 'config.json'), JSON.stringify(finalConfig, null, 2))
+
+                            res.writeHead(200, { 'Content-Type': 'application/json' })
+                            res.end(JSON.stringify({ success: true }))
+
+                            // 4. Reboot the gateway gracefully after 1 second
+                            setTimeout(() => {
+                                p.log.success(`Identity '${blueprintId}' generated. Rebooting...`)
+                                process.exit(0) // Let PM2/Nodemon/User restart it
+                            }, 1000)
+
+                        } catch (err: any) {
+                            res.writeHead(500, { 'Content-Type': 'application/json' })
+                            res.end(JSON.stringify({ error: err.message }))
+                        }
+                    })
+                    return
+                }
+
+                // Block other routes in onboarding mode
+                res.writeHead(404)
+                res.end('Not found (Onboarding Mode Active)')
+                return
             }
-            res.end(JSON.stringify({ status: 'ok', adapters: adaptersStatus }))
+
+            // --- API ROUTES FOR DASHBOARD ---
+
+            if (req.url === '/api/status' || req.url === '/') {
+                res.writeHead(200, { 'Content-Type': 'application/json' })
+                const adaptersStatus: Record<string, any> = {}
+                for (const [name, adapter] of this.adapters) {
+                    adaptersStatus[name] = { connected: !!adapter.sock || !!adapter.bot }
+                }
+                // Get general queue length (rough estimate across all active sessions)
+                let queueLength = 0
+                for (const session of this.agentRunner.queues.values()) {
+                    queueLength += session.items.length + (session.processing ? 1 : 0)
+                }
+                
+                res.end(JSON.stringify({ 
+                    status: 'ok', 
+                    adapters: adaptersStatus,
+                    queueLength
+                }))
+                return
+            }
+
+            if (req.url === '/api/sessions') {
+                res.writeHead(200, { 'Content-Type': 'application/json' })
+                const sessionsList = []
+                for (const [key, sess] of this.agentRunner.agent.sessions) {
+                    sessionsList.push({ key, messageCount: sess.messageCount, lastActivity: sess.lastActivity })
+                }
+                // Sort by recent
+                sessionsList.sort((a, b) => b.lastActivity - a.lastActivity)
+                res.end(JSON.stringify({ sessions: sessionsList }))
+                return
+            }
+
+            if (req.url === '/api/crons') {
+                res.writeHead(200, { 'Content-Type': 'application/json' })
+                const crons = this.agentRunner.agent.cronScheduler.list()
+                res.end(JSON.stringify({ crons }))
+                return
+            }
+
+            if (req.url === '/api/memory') {
+                res.writeHead(200, { 'Content-Type': 'application/json' })
+                // The memory manager context gets built into a long string in the prompt 
+                // We'll read the context directly to show it on the dashboard
+                const memoryContext = this.agentRunner.agent.memoryManager.getMemoryContext()
+                const lines = memoryContext ? memoryContext.split('\n').filter((l: string) => l.startsWith('[')) : []
+                res.end(JSON.stringify({ contextLines: lines }))
+                return
+            }
+
+            // Not found
+            res.writeHead(404, { 'Content-Type': 'text/plain' })
+            res.end('Not found')
         })
 
         this.httpServer.listen(port, () => {
-            console.log(`[HTTP] Listening on port ${port} (QR code at /qr)`)
+            // Suppress the console log since it's displayed nicely in start()
         })
     }
 

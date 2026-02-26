@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clank Agent Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            <div class="logo-dot"></div>
+            Clank Dashboard
+        </div>
+        <div class="status-badge" id="conn-status">● Gateway Active</div>
+    </header>
+
+    <main>
+        <div class="grid">
+            <div class="panel">
+                <h3>🌩️ Active Adapters</h3>
+                <div class="metric" id="adapters-count">0</div>
+                <div class="item-meta" id="adapters-list" style="margin-top: 0.5rem;">Loading...</div>
+            </div>
+
+            <div class="panel">
+                <h3>⚙️ Worker Queue</h3>
+                <div class="metric" id="queue-count">0</div>
+                <div class="item-meta" style="margin-top: 0.5rem;">Pending tasks</div>
+            </div>
+
+            <div class="panel">
+                <h3>📆 Scheduled Crons</h3>
+                <div class="metric" id="cron-count">0</div>
+                <div class="item-meta" style="margin-top: 0.5rem;">Active Jobs</div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="panel wide-panel">
+                <h3>💬 Active Sessions</h3>
+                <div class="list-container">
+                    <table id="sessions-table">
+                        <thead>
+                            <tr>
+                                <th>Session Key</th>
+                                <th>Platform</th>
+                                <th>Message Count</th>
+                                <th>Last Activity</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Populated by JS -->
+                            <tr>
+                                <td colspan="4" style="text-align: center; color: var(--text-dim);">Loading...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>🧠 Recent Memory Nodes</h3>
+                <div class="list-container" id="memory-list">
+                    <!-- Populated by JS -->
+                    <div class="list-item"><span class="item-meta">Loading...</span></div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <h3>⏰ Cron Jobs List</h3>
+                <div class="list-container" id="crons-list">
+                    <!-- Populated by JS -->
+                    <div class="list-item"><span class="item-meta">Loading...</span></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        function timeAgo(ms) {
+            const seconds = Math.floor((Date.now() - ms) / 1000);
+            if (seconds < 60) return seconds + 's ago';
+            if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+            return Math.floor(seconds / 3600) + 'h ago';
+        }
+
+        async function updateDashboard() {
+            try {
+                // Fetch Status
+                const statusRes = await fetch('/api/status');
+                const statusData = await statusRes.json();
+
+                const activeAdapters = Object.entries(statusData.adapters).filter(([_, v]) => v.connected);
+                document.getElementById('adapters-count').innerText = activeAdapters.length;
+                document.getElementById('adapters-list').innerText = activeAdapters.map(([name]) => name).join(', ') || 'None';
+                document.getElementById('queue-count').innerText = statusData.queueLength || 0;
+
+                // Fetch Sessions
+                const sessionRes = await fetch('/api/sessions');
+                const sessionData = await sessionRes.json();
+                const tbody = document.querySelector('#sessions-table tbody');
+                tbody.innerHTML = '';
+
+                if (sessionData.sessions.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="4" style="text-align: center; color: var(--text-dim);">No active sessions</td></tr>';
+                } else {
+                    sessionData.sessions.forEach(s => {
+                        const parts = s.key.split(':');
+                        const platform = parts[0];
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                        <td><span class="item-title">${s.key}</span></td>
+                        <td><span class="badge">${platform}</span></td>
+                        <td>${s.messageCount}</td>
+                        <td><span class="item-meta">${timeAgo(s.lastActivity)}</span></td>
+                    `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                // Fetch Crons
+                const cronsRes = await fetch('/api/crons');
+                const cronsData = await cronsRes.json();
+                document.getElementById('cron-count').innerText = cronsData.crons.length;
+
+                const cronsList = document.getElementById('crons-list');
+                cronsList.innerHTML = '';
+                if (cronsData.crons.length === 0) {
+                    cronsList.innerHTML = '<div class="list-item"><span class="item-meta">No scheduled jobs</span></div>';
+                } else {
+                    cronsData.crons.forEach(c => {
+                        cronsList.innerHTML += `
+                        <div class="list-item">
+                            <span class="item-title">${c.id} <span class="badge">${c.type}</span></span>
+                            <span class="item-meta">${c.description}</span>
+                        </div>
+                    `;
+                    });
+                }
+
+                // Fetch Memory Stats
+                const memRes = await fetch('/api/memory');
+                const memData = await memRes.json();
+
+                const memList = document.getElementById('memory-list');
+                memList.innerHTML = '';
+
+                if (memData.contextLines) {
+                    memData.contextLines.forEach(line => {
+                        if (!line.trim()) return;
+                        memList.innerHTML += `
+                        <div class="list-item">
+                            <span class="item-meta">${line.replace(/\[\d+\]\s*/, '')}</span>
+                        </div>
+                    `;
+                    });
+                } else {
+                    memList.innerHTML = '<div class="list-item"><span class="item-meta">Memory system offline/empty</span></div>';
+                }
+
+            } catch (err) {
+                console.error('Dashboard polling failed:', err);
+                document.getElementById('conn-status').innerText = 'Connection Lost';
+                document.getElementById('conn-status').style.color = '#ef4444';
+                document.getElementById('conn-status').style.backgroundColor = 'rgba(239, 68, 68, 0.15)';
+                document.getElementById('conn-status').style.borderColor = 'rgba(239, 68, 68, 0.3)';
+            }
+        }
+
+        // Poll every 3 seconds
+        setInterval(updateDashboard, 3000);
+        updateDashboard(); // Initial load
+    </script>
+
+</body>
+
+</html>

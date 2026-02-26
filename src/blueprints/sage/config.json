@@ -1,0 +1,10 @@
+{
+    "optionalTools": {
+        "weather": {
+            "enabled": false
+        },
+        "polymarket": {
+            "enabled": false
+        }
+    }
+}

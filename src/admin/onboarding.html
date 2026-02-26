@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Clank | Setup</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">
+            <div class="logo-dot" style="background: #3b82f6; box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);"></div>
+            Clank Initial Setup
+        </div>
+        <div class="status-badge"
+            style="background: rgba(59, 130, 246, 0.15); color: #3b82f6; border-color: rgba(59, 130, 246, 0.3);">●
+            Configuration Required</div>
+    </header>
+
+    <main>
+        <!-- Step 1: Select Blueprint -->
+        <div id="step-1">
+            <h2 style="margin-bottom: 2rem; border-bottom: 1px solid var(--panel-border); padding-bottom: 1rem;">1.
+                Select an Agent Blueprint</h2>
+            <div class="grid" id="blueprints-grid">
+                <div class="panel" style="text-align: center;"><span class="item-meta">Loading blueprints...</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step 2: Configure Keys -->
+        <div id="step-2" style="display: none; max-width: 600px; margin: 0 auto;">
+            <h2 style="margin-bottom: 1rem;">2. Configure Identity</h2>
+            <p style="color: var(--text-dim); margin-bottom: 2rem;" id="blueprint-description"></p>
+
+            <form id="onboarding-form">
+                <div id="dynamic-fields"></div>
+                <div class="grid" style="grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 2rem;">
+                    <button type="button" class="btn secondary" onclick="goBack()">Back</button>
+                    <button type="submit" class="btn">Generate Identity</button>
+                </div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        let blueprints = [];
+        let selectedBlueprint = null;
+
+        async function loadBlueprints() {
+            try {
+                const res = await fetch('/api/blueprints');
+                const data = await res.json();
+                blueprints = data.blueprints;
+
+                const grid = document.getElementById('blueprints-grid');
+                grid.innerHTML = '';
+
+                if (blueprints.length === 0) {
+                    grid.innerHTML = '<div class="panel"><p>No blueprints found in src/blueprints.</p></div>';
+                    return;
+                }
+
+                blueprints.forEach(bp => {
+                    const card = document.createElement('div');
+                    card.className = 'panel clickable';
+                    card.innerHTML = `
+                        <h3 style="color: var(--text-main); font-size: 1.3rem;">${bp.name}</h3>
+                        <p style="color: var(--text-dim); line-height: 1.5; font-size: 0.95rem;">${bp.description}</p>
+                    `;
+                    card.onclick = () => selectBlueprint(bp);
+                    grid.appendChild(card);
+                });
+
+            } catch (err) {
+                console.error(err);
+                document.getElementById('blueprints-grid').innerHTML = '<div class="panel"><p>Failed to load blueprints.</p></div>';
+            }
+        }
+
+        function selectBlueprint(bp) {
+            selectedBlueprint = bp;
+            document.getElementById('step-1').style.display = 'none';
+            document.getElementById('step-2').style.display = 'block';
+            document.getElementById('blueprint-description').innerText = bp.description;
+
+            const fieldsDiv = document.getElementById('dynamic-fields');
+            fieldsDiv.innerHTML = '';
+
+            bp.fields.forEach(f => {
+                const group = document.createElement('div');
+                group.className = 'form-group';
+                group.innerHTML = `
+                    <label for="${f.id}">${f.label} ${f.required ? '<span style="color: var(--accent)">*</span>' : ''}</label>
+                    <input type="${f.type}" id="${f.id}" name="${f.id}" class="form-control" ${f.required ? 'required' : ''} value="${f.default || ''}">
+                `;
+                fieldsDiv.appendChild(group);
+            });
+        }
+
+        function goBack() {
+            document.getElementById('step-2').style.display = 'none';
+            document.getElementById('step-1').style.display = 'block';
+            selectedBlueprint = null;
+        }
+
+        document.getElementById('onboarding-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = e.target.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.innerText = 'Extracting Identity...';
+
+            const formData = new FormData(e.target);
+            const config = {};
+            formData.forEach((value, key) => { config[key] = value });
+
+            try {
+                const res = await fetch('/api/onboard', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        blueprintId: selectedBlueprint.id,
+                        config
+                    })
+                });
+
+                if (res.ok) {
+                    btn.innerText = 'Success! Rebooting node...';
+                    setTimeout(() => {
+                        window.location.reload(); // Reload automatically after reboot
+                    }, 3000);
+                } else {
+                    const err = await res.json();
+                    alert('Error: ' + err.error);
+                    btn.disabled = false;
+                    btn.innerText = 'Generate Identity';
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Connection error');
+                btn.disabled = false;
+                btn.innerText = 'Generate Identity';
+            }
+        });
+
+        // Init
+        loadBlueprints();
+    </script>
+</body>
+
+</html>

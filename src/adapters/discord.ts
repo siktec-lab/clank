@@ -40,9 +40,11 @@ export default class DiscordAdapter extends BaseAdapter {
             console.error('[Discord] Error:', err.message)
         })
 
-        this.client.once('ready', () => {
-             console.log(`[Discord] Connected as ${this.client?.user?.tag}`)
-             console.log('[Discord] Adapter started')
+        this.client.once('clientReady', async () => {
+            let p: any
+            try { p = await import('@clack/prompts') } catch (e) { p = { log: { success: console.log } } }
+            p.log.success(`[Discord] Connected as ${this.client?.user?.tag}`)
+            p.log.success('[Discord] Adapter started')
         })
 
         await this.client.login(this.config.token)

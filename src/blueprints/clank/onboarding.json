@@ -1,0 +1,44 @@
+{
+    "name": "Clank Core",
+    "description": "Standard Clank agent with full optional crypto trading capabilities.",
+    "fields": [
+        {
+            "id": "API_PROVIDER",
+            "label": "Preferred Provider (anthropic/openai)",
+            "type": "text",
+            "required": true,
+            "default": "anthropic"
+        },
+        {
+            "id": "ANTHROPIC_API_KEY",
+            "label": "Anthropic API Key",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "OPENAI_API_KEY",
+            "label": "OpenAI API Key",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "DISCORD_BOT_TOKEN",
+            "label": "Discord Bot Token",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "POLYMARKET_PK",
+            "label": "Polymarket Private Key (Optional)",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "COMPOSIO_API_KEY",
+            "label": "Composio API Key (Optional)",
+            "type": "password",
+            "required": false
+        }
+    ],
+    "postOnboardingPrompt": "Hello! I am Clank, and I have just been initialized using my new blueprint. Please summarize my capabilities based on my persona."
+}

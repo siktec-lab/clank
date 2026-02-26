@@ -7,8 +7,9 @@ import { getCliTools } from '../tools/cli.js'
 import { getOptionalTools } from '../tools/optional/index.js'
 import { getProvider } from '../providers/index.js'
 import config from '../config.js'
+import { loadIdentityConfig } from '../blueprints/identityConfig.js'
 import { AgentProvider } from '../types/index.js'
-import { buildSystemPrompt } from '../prompts/builder.js'
+import { buildSystemPrompt } from '../blueprints/builder.js'
 
 
 
@@ -159,8 +160,11 @@ export default class AIAgent extends EventEmitter {
             providerName: this.providerName
         })
 
+        // Load identity specific config for tools
+        const identityConfig = loadIdentityConfig(this.identity)
+
         // Combine all allowed tools
-        const optionalTools = getOptionalTools(config.optionalTools)
+        const optionalTools = getOptionalTools(identityConfig?.optionalTools || config.optionalTools)
         const allLocalTools = {
             ...this.cliLocalTools,
             ...this.cronLocalTools,

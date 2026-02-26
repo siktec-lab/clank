@@ -107,10 +107,11 @@ All core settings live in `src/config.ts` and pull values from your `.env` file.
 
 Clank replaces the traditional "system prompt block" with a complex, modular identity builder. You can define new agents by creating a folder in `src/prompts/identities/<name>`.
 
-Each identity folder requires three Markdown files:
+Each identity folder contains these files:
 1. `persona.md` - Who the agent is and what they specialize in.
 2. `life-goals.md` - Core motivations governing their autonomous decisions.
 3. `style.md` - Tone, formatting rules, and vibe.
+4. `config.json` - (Optional) Identitity-specific tool configurations (e.g., Polymarket, Weather). Supports '$VAR_NAME' notation to map to environment variables.
 
 Toggle identities using the `.env` variable:
 ```properties
@@ -146,12 +147,25 @@ Clank comes with built-in core tooling, and optional plugins.
 ### Optional Tools (`src/tools/optional/`)
 You can opt-in to specialized agent functionality to keep your core agent lightweight.
 
-Enable them via `.env`:
-```properties
-ENABLE_WEATHER_TOOL=true
-ENABLE_POLYMARKET_TOOL=true
-POLYMARKET_PK=your_wallet_private_key
+The preferred way to configure these tools is via an identity-specific `config.json` file inside the identity folder (e.g. `src/prompts/identities/clank28/config.json`). This allows you to give different toolsets to different personas. 
+
+Example `config.json`:
+```json
+{
+  "optionalTools": {
+    "weather": {
+      "enabled": true
+    },
+    "polymarket": {
+      "enabled": true,
+      "privateKey": "$POLYMARKET_PK"
+    }
+  }
+}
 ```
+*Note: Values starting with `$` will be dynamically read from `process.env.*` when loaded.*
+
+If no identity-specific configuration is found, Clank falls back to global `.env` options (`ENABLE_WEATHER_TOOL=true`, `ENABLE_POLYMARKET_TOOL=true`, etc).
 
 - **Weather API:** Basic demonstration of a `fetch` wrapper.
 - **Polymarket CLOB Client:** Allows the agent to fetch markets, read orderbooks, check portfolios, and place actual trades. Ensure you only load this on an identity (like `clank28`) primed for trading!

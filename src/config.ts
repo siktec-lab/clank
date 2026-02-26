@@ -49,7 +49,7 @@ const config: Config = {
         workspace: '~/clank',        // Agent workspace directory
         maxTurns: 100,                // Max tool-use turns per message
         provider: 'openai',          // 'openai', 'anthropic'
-        identity: process.env.AGENT_IDENTITY || 'clank28',  // Identity persona to use (see src/prompts/identities/)
+        identity: process.env.AGENT_IDENTITY || 'clank28',  // Identity persona to use (see data/identities/)
     },
 
     // Optional Tools configuration

@@ -1,0 +1,32 @@
+{
+    "name": "Sage",
+    "description": "A deeply philosophical agent who avoids standard action tools and focuses purely on thought and wisdom.",
+    "fields": [
+        {
+            "id": "API_PROVIDER",
+            "label": "Preferred Provider (anthropic/openai)",
+            "type": "text",
+            "required": true,
+            "default": "anthropic"
+        },
+        {
+            "id": "ANTHROPIC_API_KEY",
+            "label": "Anthropic API Key",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "OPENAI_API_KEY",
+            "label": "OpenAI API Key",
+            "type": "password",
+            "required": false
+        },
+        {
+            "id": "DISCORD_BOT_TOKEN",
+            "label": "Discord Bot Token",
+            "type": "password",
+            "required": false
+        }
+    ],
+    "postOnboardingPrompt": "I have awakened. Let us begin our intellectual journey."
+}

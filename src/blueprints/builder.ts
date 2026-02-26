@@ -41,9 +41,9 @@ export function clearPromptCache(): void {
 // ── Helpers ─────────────────────────────────────────────────
 
 function loadIdentityPart(identity: string, part: string): string {
-    const primary = join(__dirname, 'identities', identity, `${part}.md`)
-    const fallback = join(__dirname, 'identities', 'clank28', `${part}.md`)
-    return readCached(primary) || readCached(fallback)
+    const primary = join(__dirname, '../../data/identities', identity, `${part}.md`)
+    // No more hardcoded fallback to clank28 inside data, if it's missing it's missing
+    return readCached(primary)
 }
 
 function loadSharedPart(part: string): string {
@@ -51,12 +51,12 @@ function loadSharedPart(part: string): string {
 }
 
 /**
- * List available identity names by scanning the identities/ directory.
+ * List available identity names by scanning the data/identities/ directory.
  */
 export function listIdentities(): string[] {
     const { readdirSync } = require('fs') as typeof import('fs')
-    const identitiesDir = join(__dirname, 'identities')
-    if (!existsSync(identitiesDir)) return ['clank28']
+    const identitiesDir = join(__dirname, '../../data/identities')
+    if (!existsSync(identitiesDir)) return []
     return readdirSync(identitiesDir, { withFileTypes: true })
         .filter((d: any) => d.isDirectory())
         .map((d: any) => d.name)
