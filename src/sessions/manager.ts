@@ -3,7 +3,7 @@ import path from 'path'
 import { fileURLToPath } from 'url'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const TRANSCRIPTS_DIR = path.join(__dirname, '..', 'transcripts')
+const TRANSCRIPTS_DIR = path.join(__dirname, '..', '..', 'data', 'transcripts')
 
 interface TranscriptEntry {
     role: string
