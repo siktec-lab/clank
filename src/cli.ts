@@ -7,6 +7,7 @@ import path from 'path'
 import { execSync } from 'child_process'
 import * as p from '@clack/prompts'
 import pc from 'picocolors'
+import * as http from 'http'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const isDist = __dirname.endsWith('dist')
@@ -96,13 +97,15 @@ async function mainMenu(): Promise<void> {
     const choice = await p.select({
         message: 'What would you like to do?',
         options: [
-            { value: 'chat', label: '1) Terminal chat', hint: 'talk to the assistant locally via terminal' },
-            { value: 'gateway', label: '2) Start gateway', hint: 'run the messaging gateway for Discord/WhatsApp' },
-            { value: 'setup', label: '3) Setup adapters', hint: 'configure messaging platforms' },
-            { value: 'config', label: '4) Show current config' },
-            { value: 'test', label: '5) Test connection' },
-            { value: 'provider', label: '6) Change provider' },
-            { value: 'exit', label: '7) Exit' }
+            { value: 'chat', label: '1) Terminal chat', hint: 'talk to the assistant (uses Gateway if running)' },
+            { value: 'gateway', label: '2) Start Server (Foreground)', hint: 'run the main daemon explicitly here' },
+            { value: 'gateway-bg', label: '3) Start Server (Background)', hint: 'spawn the daemon in the background' },
+            { value: 'stop', label: '4) Stop Server', hint: 'kill the active daemon' },
+            { value: 'setup', label: '5) Setup adapters', hint: 'configure messaging platforms' },
+            { value: 'config', label: '6) Show current config' },
+            { value: 'test', label: '7) Test connection' },
+            { value: 'provider', label: '8) Change provider' },
+            { value: 'exit', label: '9) Exit' }
         ]
     })
 
@@ -114,6 +117,8 @@ async function mainMenu(): Promise<void> {
     switch (choice) {
         case 'chat': return terminalChat()
         case 'gateway': return startGateway()
+        case 'gateway-bg': return startGatewayBackground()
+        case 'stop': return stopGateway()
         case 'setup': return setupWizard()
         case 'config': 
             showConfig()
@@ -127,9 +132,72 @@ async function mainMenu(): Promise<void> {
     }
 }
 
+async function isGatewayRunning(): Promise<boolean> {
+    return new Promise(resolve => {
+        const req = http.get('http://localhost:4096/api/status', res => {
+            resolve(res.statusCode === 200)
+        })
+        // Add a tight timeout so we don't hang if the server is dead
+        req.setTimeout(1000, () => {
+            req.destroy()
+            resolve(false)
+        })
+        req.on('error', () => resolve(false))
+        req.end()
+    })
+}
+
 async function startGateway(): Promise<void> {
+    if (await isGatewayRunning()) {
+        p.log.error('Gateway is already running on port 4096! Stop it first to run in foreground.')
+        return
+    }
     p.log.success(pc.green('Starting Clank Gateway...'))
     await import('./gateway.js')
+}
+
+async function startGatewayBackground(): Promise<void> {
+    if (await isGatewayRunning()) {
+        p.log.error('Gateway is already running on port 4096! (Background)')
+        return
+    }
+    p.log.success(pc.green('Spawning Clank Gateway in background...'))
+    const { spawn } = await import('child_process')
+    const fs = await import('fs')
+    const out = fs.openSync(path.join(process.cwd(), 'gateway.log'), 'a')
+    const err = fs.openSync(path.join(process.cwd(), 'gateway.log'), 'a')
+
+    // Spawn the compiled JS directly using node so it daemonizes properly across platforms
+    const child = spawn('node', ['dist/cli.js', 'start'], {
+        detached: true,
+        stdio: ['ignore', out, err],
+        cwd: path.join(__dirname, '..'), // run from root of project
+    })
+    child.unref()
+    p.log.message('Gateway is now running in the background. (See gateway.log for output)')
+}
+
+async function stopGateway(): Promise<void> {
+    const s = p.spinner()
+    s.start('Checking for active Gateway...')
+    if (!(await isGatewayRunning())) {
+        s.stop(pc.yellow('No active Gateway found on port 4096.'))
+        return
+    }
+    s.message('Sending stop signal to Gateway...')
+    try {
+        await new Promise<void>((resolve, reject) => {
+            const req = http.request('http://localhost:4096/api/stop', { method: 'POST' }, res => {
+                res.on('data', () => {})
+                res.on('end', resolve)
+            })
+            req.on('error', reject)
+            req.end()
+        })
+        s.stop(pc.green('Gateway shut down successfully.'))
+    } catch (err: any) {
+        s.stop(pc.red('Failed to stop Gateway: ' + err.message))
+    }
 }
 
 // ── Setup Wizards ────────────────────────────────────────────────────────
@@ -354,7 +422,12 @@ async function testConnection(): Promise<void> {
 
 // ── Terminal Chat ────────────────────────────────────────────────────────────
 async function terminalChat(): Promise<void> {
-    p.intro(pc.red('Starting Terminal Chat...'))
+    const isRunning = await isGatewayRunning()
+    if (isRunning) {
+        return thinClientChat()
+    }
+
+    p.intro(pc.red('Starting Local Isolated Terminal Chat...'))
     const selectedProvider = await getConfiguredProvider()
     p.log.info(`Using provider: ${selectedProvider}`)
 
@@ -497,6 +570,77 @@ async function terminalChat(): Promise<void> {
     }
 }
 
+async function thinClientChat(sessionKey: string = `cli:${Date.now()}`): Promise<void> {
+    p.intro(pc.green('Connected to Active Gateway (Thin Client)'))
+    p.log.info('Type "exit" to end chat.')
+
+    while (true) {
+        let text = await p.text({ message: 'You:' })
+        if (p.isCancel(text)) break
+        text = (text as string).trim()
+
+        if (!text) continue
+        if (['exit', 'quit', '/exit', '/quit'].includes(text.toLowerCase())) break
+
+        const s = p.spinner()
+        s.start('Thinking...')
+
+        try {
+            await new Promise<void>((resolve, reject) => {
+                const req = http.request('http://localhost:4096/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                }, res => {
+                    let firstText = true
+                    res.on('data', chunk => {
+                        const lines = chunk.toString().split('\n').filter(Boolean)
+                        for (const line of lines) {
+                            if (line.startsWith('data: ')) {
+                                const data = line.slice(6)
+                                if (data === '[DONE]') {
+                                    if (firstText) s.stop()
+                                    console.log('\n')
+                                    resolve()
+                                    return
+                                }
+                                try {
+                                    const parsed = JSON.parse(data)
+                                    if (parsed.type === 'tool_use') {
+                                        s.message(`Running tool: ${parsed.name}...`)
+                                    } else if (parsed.type === 'text' && parsed.content && !parsed.isReasoning) {
+                                        if (firstText) {
+                                            s.stop()
+                                            process.stdout.write(pc.cyan('Clank:\n  '))
+                                            firstText = false
+                                        }
+                                        process.stdout.write(parsed.content)
+                                    } else if (parsed.type === 'error') {
+                                        s.stop('Error: ' + parsed.error)
+                                        resolve()
+                                    }
+                                } catch (e) {
+                                    // Ignore parse chunks issue
+                                }
+                            }
+                        }
+                    })
+                    res.on('end', resolve)
+                    res.on('error', reject)
+                })
+                
+                req.on('error', reject)
+                req.write(JSON.stringify({ message: text, sessionKey }))
+                req.end()
+            })
+        } catch (err: any) {
+            s.stop('Error: ' + err.message)
+        }
+    }
+    
+    p.outro('Goodbye!')
+    process.exit(0)
+}
+
 // ── Entry Point ──────────────────────────────────────────────────────────────
 const args = process.argv.slice(2)
 if (args.length === 0) {
@@ -509,6 +653,8 @@ if (args.length === 0) {
     switch (command) {
         case 'chat': terminalChat(); break;
         case 'start': startGateway(); break;
+        case 'gateway-bg': startGatewayBackground(); break;
+        case 'stop': stopGateway().then(() => process.exit(0)); break;
         case 'setup': setupWizard().then(() => process.exit(0)); break;
         case 'config': showConfig(); break;
         case 'help':

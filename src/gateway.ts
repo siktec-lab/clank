@@ -310,30 +310,34 @@ class Gateway {
             'Endpoints'
         )
 
-        // --- Post-Onboarding Greeting Logic ---
+        // --- Post-Onboarding Greeting Logic (Direct Injection) ---
         const { loadIdentityConfig } = await import('./blueprints/identityConfig.js')
-        const idConfig = loadIdentityConfig(config.agentId || 'clank28')
+        const activeIdentity = config.agent?.identity || config.agentId || 'clank28'
+        const idConfig = loadIdentityConfig(activeIdentity)
         
-        // If config was generated in the last 15 seconds, trigger the postOnboarding prompt
-        if (idConfig?.postOnboardingPrompt && idConfig?.onboardedAt && (Date.now() - idConfig.onboardedAt) < 15000) {
-            p.log.info('Running post-onboarding initialization...')
-            setTimeout(() => {
-                const adapter = Array.from(this.adapters.values())[0] // grab the first active adapter (discord/telegram/cli fallback)
-                if (adapter) {
-                    const fakeMessage = {
-                        chatId: 'system:onboarding',
-                        sender: 'System Admin',
-                        text: idConfig.postOnboardingPrompt,
-                        isGroup: false,
-                        fromMe: false
-                    }
-                    p.log.info(`Injecting prompt: ${idConfig.postOnboardingPrompt}`)
-                    
-                    // We directly hit the adapter's abstract event stream as if it received a message
-                    // so the gateway processes it naturally and pipes it to the AI Agent
-                    this.adapters.forEach(a => {
-                       a.emit('message', fakeMessage) 
+        const pendingFile = path.join(process.cwd(), 'data', 'identities', activeIdentity, '.onboarding_pending')
+        if (idConfig?.postOnboardingPrompt && fs.existsSync(pendingFile)) {
+            p.log.info('Executing post-onboarding initialization task...')
+            
+            // Delete the marker file so it only runs once
+            fs.unlinkSync(pendingFile)
+
+            setTimeout(async () => {
+                try {
+                    // Inject directly into the engine, bypassing the adapter layer entirely
+                    const response = await this.agentRunner.agent.runAndCollect({
+                        message: idConfig.postOnboardingPrompt,
+                        sessionKey: 'system:onboarding',
+                        platform: 'system',
+                        chatId: 'internal',
+                        mcpServers: this.mcpServers
                     })
+                    
+                    if (response) {
+                        p.log.message(pc.green('★ Post-Onboarding Response: ') + response)
+                    }
+                } catch (err: any) {
+                    p.log.error('Post-onboarding execution failed: ' + err.message)
                 }
             }, 3000)
         }
@@ -574,10 +578,12 @@ class Gateway {
                             }
                             fs.writeFileSync(path.join(targetDir, 'config.json'), JSON.stringify(finalConfig, null, 2))
 
+                            // 4. Create the pending marker & Reboot
+                            fs.writeFileSync(path.join(targetDir, '.onboarding_pending'), '')
+
                             res.writeHead(200, { 'Content-Type': 'application/json' })
                             res.end(JSON.stringify({ success: true }))
 
-                            // 4. Reboot the gateway gracefully after 1 second
                             setTimeout(() => {
                                 p.log.success(`Identity '${blueprintId}' generated. Rebooting...`)
                                 process.exit(0) // Let PM2/Nodemon/User restart it
@@ -597,7 +603,50 @@ class Gateway {
                 return
             }
 
-            // --- API ROUTES FOR DASHBOARD ---
+            // --- API ROUTES FOR DASHBOARD & CLI CLIENT ---
+
+            if (req.method === 'POST' && req.url === '/api/stop') {
+                res.writeHead(200, { 'Content-Type': 'application/json' })
+                res.end(JSON.stringify({ success: true, message: 'Server stopping...' }))
+                console.log(pc.red('\n[System] Shutdown requested via API...'))
+                setTimeout(() => process.exit(0), 500)
+                return
+            }
+
+            if (req.method === 'POST' && req.url === '/api/chat') {
+                let body = ''
+                req.on('data', chunk => body += chunk.toString())
+                req.on('end', async () => {
+                    try {
+                        const { message, sessionKey } = JSON.parse(body)
+                        res.writeHead(200, {
+                            'Content-Type': 'text/event-stream',
+                            'Cache-Control': 'no-cache',
+                            'Connection': 'keep-alive'
+                        })
+
+                        try {
+                            for await (const chunk of this.agentRunner.agent.run({ 
+                                message, 
+                                sessionKey: sessionKey || 'cli:default', 
+                                platform: 'cli', 
+                                mcpServers: this.mcpServers 
+                            })) {
+                                res.write(`data: ${JSON.stringify(chunk)}\n\n`)
+                            }
+                            res.write('data: [DONE]\n\n')
+                            res.end()
+                        } catch (err: any) {
+                            res.write(`data: ${JSON.stringify({ type: 'error', error: err.message })}\n\n`)
+                            res.end()
+                        }
+                    } catch (err: any) {
+                        res.writeHead(400)
+                        res.end('Bad Request')
+                    }
+                })
+                return
+            }
 
             if (req.url === '/api/status' || req.url === '/') {
                 res.writeHead(200, { 'Content-Type': 'application/json' })
