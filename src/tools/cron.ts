@@ -280,7 +280,7 @@ export function getCronTools() {
             })
             return tool({
                 description: 'Schedule a one-time task after a delay. Use for reminders like "remind me in 30 minutes". Set invoke_agent=true to have the agent process the message and respond.',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const result = scheduler.scheduleDelayed({
                         platform: currentContext.platform || 'unknown',
@@ -305,7 +305,7 @@ export function getCronTools() {
             })
             return tool({
                 description: 'Schedule a recurring task at regular intervals. Set invoke_agent=true to have the agent process and respond each time.',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const result = scheduler.scheduleRecurring({
                         platform: currentContext.platform || 'unknown',
@@ -330,7 +330,7 @@ export function getCronTools() {
             })
             return tool({
                 description: 'Schedule a task using cron expression. Format: "minute hour day month weekday". Examples: "0 9 * * *" for 9am daily. Set invoke_agent=true to have the agent process and respond.',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const result = scheduler.scheduleCron({
                         platform: currentContext.platform || 'unknown',
@@ -348,7 +348,7 @@ export function getCronTools() {
 
         cron_list_scheduled: tool({
             description: 'List all scheduled jobs (reminders, recurring messages, cron jobs).',
-            parameters: z.object({}),
+            inputSchema: z.object({}),
             execute: async () => {
                 const jobs = scheduler.list()
                 return jobs.length > 0
@@ -363,7 +363,7 @@ export function getCronTools() {
             })
             return tool({
                 description: 'Cancel a scheduled job by its ID.',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const result = scheduler.cancel(args.job_id)
                     return JSON.stringify(result, null, 2)

@@ -294,7 +294,7 @@ export default class CommandHandler {
         const available = getAvailableProviders()
         const current = agent.providerName
 
-        // If arg provided directly, e.g. /provider opencode
+        // If arg provided directly, e.g. /provider anthropic
         if (args) {
             const target = args.toLowerCase()
             if (!available.includes(target)) {
@@ -364,7 +364,7 @@ export default class CommandHandler {
             '`/queue` - Show queue status',
             '`/model` - Switch AI model',
             '`/model 2` - Switch to model by number',
-            '`/provider` - Switch provider (claude/opencode)',
+            '`/provider` - Switch provider (openai/anthropic)',
             '`/stop` - Stop current operation',
             '`/help` - Show this help'
         ]

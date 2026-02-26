@@ -70,15 +70,16 @@ export interface Config {
         allowedGroups: string[]
         respondToMentionsOnly: boolean
     }
+    discord: {
+        enabled: boolean
+        token: string
+        allowedDMs: string[]
+        allowedGroups: string[]
+        respondToMentionsOnly: boolean
+    }
     agent: {
         workspace: string
         maxTurns: number
-        allowedTools: string[]
-        provider: 'claude' | 'opencode'
-        opencode?: {
-            model: string
-            hostname: string
-            port: number
-        }
+        provider: string
     }
 }

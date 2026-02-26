@@ -45,7 +45,7 @@ export class AIProvider extends BaseProvider {
         }
 
         // Convert prompt to CoreMessage array
-        const messages: CoreMessage[] = []
+        const messages: any[] = []
         for await (const msg of prompt) {
             messages.push({
                 role: msg.message.role,
@@ -54,13 +54,8 @@ export class AIProvider extends BaseProvider {
         }
 
         // Build tool mapping from provided tools
-        // We assume valid Vercel mapped tools are already loaded into allowedTools dict by the agent
         const activeTools: Record<string, any> = {}
-        if (Array.isArray(allowedTools)) {
-             // In ClaudeAgent, allowedTools is just an array of tool names. Wait.
-             // We need actual tool objects!
-             console.log('[AIProvider] Warning: Vercel AI SDK requires tool objects, not string arrays.')
-        } else {
+        if (allowedTools && typeof allowedTools === 'object' && !Array.isArray(allowedTools)) {
              Object.assign(activeTools, allowedTools)
         }
 
@@ -71,13 +66,13 @@ export class AIProvider extends BaseProvider {
                 system: systemPrompt || undefined,
                 tools: activeTools,
                 maxSteps: maxTurns
-            })
+            } as any)
 
             for await (const part of result.fullStream) {
                 if (part.type === 'text-delta') {
                     yield {
                         type: 'stream_event',
-                        event: { type: 'content_block_delta', delta: { type: 'text_delta', text: part.textDelta || (part as any).text } }
+                        event: { type: 'content_block_delta', delta: { type: 'text_delta', text: (part as any).textDelta || (part as any).text } }
                     }
                 } else if (part.type === 'tool-call') {
                     yield {

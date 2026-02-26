@@ -36,16 +36,19 @@ export default {
         respondToMentionsOnly: true
     },
 
+    discord: {
+        enabled: true,
+        token: process.env.DISCORD_BOT_TOKEN || '',
+        allowedDMs: parseList(process.env.DISCORD_ALLOWED_DMS),        // user IDs, or '*' for all
+        allowedGroups: parseList(process.env.DISCORD_ALLOWED_GROUPS),  // channel IDs, or '*' for all
+        respondToMentionsOnly: true
+    },
+
     // Agent configuration
     agent: {
         workspace: '~/clank',        // Agent workspace directory
         maxTurns: 100,                // Max tool-use turns per message
-        allowedTools: ['Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep'],
-        provider: 'claude',          // 'claude' or 'opencode'
-        opencode: {
-            model: 'opencode/gpt-5-nano',
-            hostname: '127.0.0.1',
-            port: 4097
-        }
+        provider: 'openai',          // 'openai', 'anthropic'
+        identity: process.env.AGENT_IDENTITY || 'clank',  // Identity persona to use (see src/prompts/identities/)
     }
 }

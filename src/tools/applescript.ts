@@ -33,18 +33,18 @@ export function getAppleScriptTools() {
     return {
         applescript_run_script: tool({
             description: 'Execute arbitrary AppleScript code via osascript. Returns stdout/stderr. Use for macOS automation — controlling apps, system actions, UI scripting, etc.',
-            parameters: z.object({
+            inputSchema: z.object({
                 script: z.string().describe('The AppleScript code to execute')
             }),
-            execute: async (args: { script: string }) => {
-                const result = await runOsascript(args.script)
+            execute: async ({ script }: { script: string }) => {
+                const result = await runOsascript(script)
                 return JSON.stringify(result, null, 2)
             }
         }),
 
         applescript_list_apps: tool({
             description: 'List currently running (foreground) applications on macOS.',
-            parameters: z.object({}),
+            inputSchema: z.object({}),
             execute: async () => {
                 const result = await runOsascript(
                     'tell application "System Events" to get name of every process whose background only is false'
@@ -57,10 +57,10 @@ export function getAppleScriptTools() {
 
         applescript_activate_app: tool({
             description: 'Bring a macOS application to the foreground.',
-            parameters: z.object({
+            inputSchema: z.object({
                 app_name: z.string().describe('Name of the application to activate (e.g. "Safari", "Finder")')
             }),
-            execute: async ({ app_name }: any) => {
+            execute: async ({ app_name }: { app_name: string }) => {
                 const result = await runOsascript(
                     `tell application "${app_name}" to activate`
                 )
@@ -72,11 +72,11 @@ export function getAppleScriptTools() {
 
         applescript_display_notification: tool({
             description: 'Show a macOS notification banner.',
-            parameters: z.object({
+            inputSchema: z.object({
                 message: z.string().describe('Notification body text'),
                 title: z.string().optional().describe('Notification title')
             }),
-            execute: async ({ message, title }: any) => {
+            execute: async ({ message, title }: { message: string; title?: string }) => {
                 const titlePart = title
                     ? ` with title "${title}"`
                     : ''

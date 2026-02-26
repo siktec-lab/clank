@@ -1,15 +1,15 @@
 import { EventEmitter } from 'events'
-import ClaudeAgent from './claude-agent.js'
+import AIAgent from './ai-agent.js'
 import SessionManager from '../sessions/manager.js'
 import { ChatAdapter } from '../types/index.js'
 
 /**
  * Agent run coordinator with task queue
- * Uses Claude Agent SDK directly instead of HTTP server
+ * Uses AI Agent directly instead of HTTP server
  */
 export default class AgentRunner extends EventEmitter {
     sessionManager: SessionManager
-    agent: ClaudeAgent
+    agent: AIAgent
     providerName: string
     queues: Map<string, { items: any[], processing: boolean }>
     globalStats: { totalQueued: number, totalProcessed: number, totalFailed: number }
@@ -18,7 +18,7 @@ export default class AgentRunner extends EventEmitter {
     constructor(sessionManager: SessionManager, config: any = {}) {
         super()
         this.sessionManager = sessionManager
-        this.agent = new ClaudeAgent(config)
+        this.agent = new AIAgent(config)
         this.providerName = this.agent.providerName
         this.queues = new Map() // sessionKey -> { items: [], processing: boolean }
         this.globalStats = {
@@ -28,11 +28,11 @@ export default class AgentRunner extends EventEmitter {
         }
 
         // Forward agent events
-        this.agent.on('run:start', (data) => this.emit('agent:start', data))
-        this.agent.on('run:text', (data) => this.emit('agent:text', data))
-        this.agent.on('run:tool', (data) => this.emit('agent:tool', data))
-        this.agent.on('run:complete', (data) => this.emit('agent:complete', data))
-        this.agent.on('run:error', (data) => this.emit('agent:error', data))
+        this.agent.on('run:start', (data: any) => this.emit('agent:start', data))
+        this.agent.on('run:text', (data: any) => this.emit('agent:text', data))
+        this.agent.on('run:tool', (data: any) => this.emit('agent:tool', data))
+        this.agent.on('run:complete', (data: any) => this.emit('agent:complete', data))
+        this.agent.on('run:error', (data: any) => this.emit('agent:error', data))
     }
 
     /**

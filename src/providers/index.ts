@@ -1,11 +1,4 @@
-import { ClaudeProvider } from './claude-provider.js';
-import { OpencodeProvider } from './opencode-provider.js';
-
-// Provider registry
-const providers: Record<string, any> = {
-    claude: ClaudeProvider,
-    opencode: OpencodeProvider
-};
+import { AIProvider } from './ai-provider.js';
 
 // Provider instance cache
 const providerInstances = new Map<string, any>();
@@ -14,16 +7,12 @@ const providerInstances = new Map<string, any>();
  * Get a provider instance by name
  * Instances are cached and reused
  *
- * @param providerName - 'claude' or 'opencode'
+ * @param providerName - 'openai', 'anthropic'
  * @param config - Provider configuration
  * @returns Provider instance
  */
 export function getProvider(providerName: string, config: any = {}): any {
-    const name = providerName?.toLowerCase() || 'claude';
-
-    if (!providers[name]) {
-        throw new Error(`Unknown provider: ${name}. Available providers: ${Object.keys(providers).join(', ')}`);
-    }
+    const name = providerName?.toLowerCase() || 'openai';
 
     // Check cache
     const cacheKey = `${name}:${JSON.stringify(config)}`;
@@ -31,9 +20,10 @@ export function getProvider(providerName: string, config: any = {}): any {
         return providerInstances.get(cacheKey);
     }
 
-    // Create new instance
-    const ProviderClass = providers[name];
-    const instance = new ProviderClass(config);
+    // Create new unified AI instance
+    // Since AIProvider is our generic Vercel AI SDK wrapper, all providers
+    // map to it now!
+    const instance = new AIProvider(config);
     providerInstances.set(cacheKey, instance);
 
     return instance;
@@ -44,7 +34,7 @@ export function getProvider(providerName: string, config: any = {}): any {
  * @returns Array of provider names
  */
 export function getAvailableProviders(): string[] {
-    return Object.keys(providers);
+    return ['openai', 'anthropic'];
 }
 
 /**
@@ -59,6 +49,4 @@ export async function clearProviderCache(): Promise<void> {
     providerInstances.clear();
 }
 
-export { ClaudeProvider } from './claude-provider.js';
-export { OpencodeProvider } from './opencode-provider.js';
-export { BaseProvider } from './base-provider.js';
+export { AIProvider } from './ai-provider.js';

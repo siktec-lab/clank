@@ -39,7 +39,7 @@ export function getGatewayTools() {
             })
             return tool({
                 description: 'Send a message to a specific chat on any connected platform. Use this to proactively message users or send to different chats.',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const { gateway } = gatewayContext
                     if (!gateway) {
@@ -63,7 +63,7 @@ export function getGatewayTools() {
 
         gateway_list_platforms: tool({
             description: 'List all connected messaging platforms and their status',
-            parameters: z.object({}),
+            inputSchema: z.object({}),
             execute: async () => {
                 const { gateway } = gatewayContext
                 if (!gateway) {
@@ -88,7 +88,7 @@ export function getGatewayTools() {
             })
             return tool({
                 description: 'Get the current queue status for all sessions or a specific session',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const { gateway } = gatewayContext
                     if (!gateway) {
@@ -108,7 +108,7 @@ export function getGatewayTools() {
 
         gateway_get_current_context: tool({
             description: 'Get information about the current conversation context (platform, chat, session)',
-            parameters: z.object({}),
+            inputSchema: z.object({}),
             execute: async () => {
                 const { currentPlatform, currentChatId, currentSessionKey } = gatewayContext
                 return JSON.stringify({
@@ -122,7 +122,7 @@ export function getGatewayTools() {
 
         gateway_list_sessions: tool({
             description: 'List all active sessions with their last activity time',
-            parameters: z.object({}),
+            inputSchema: z.object({}),
             execute: async () => {
                 const { gateway } = gatewayContext
                 if (!gateway) {
@@ -153,7 +153,7 @@ export function getGatewayTools() {
             })
             return tool({
                 description: 'Send a message to multiple chats across platforms. Use with caution.',
-                parameters: params,
+                inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     const { gateway } = gatewayContext
                     if (!gateway) {

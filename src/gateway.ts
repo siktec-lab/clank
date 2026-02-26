@@ -6,6 +6,7 @@ import WhatsAppAdapter from './adapters/whatsapp.js'
 import iMessageAdapter from './adapters/imessage.js'
 import TelegramAdapter from './adapters/telegram.js'
 import SignalAdapter from './adapters/signal.js'
+import DiscordAdapter from './adapters/discord.js'
 import SessionManager from './sessions/manager.js'
 import AgentRunner from './agent/runner.js'
 import CommandHandler from './commands/handler.js'
@@ -29,11 +30,10 @@ class Gateway {
     constructor() {
         this.sessionManager = new SessionManager()
         this.agentRunner = new AgentRunner(this.sessionManager, {
-            allowedTools: config.agent?.allowedTools || ['Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep'],
             maxTurns: config.agent?.maxTurns || 50,
-            provider: config.agent?.provider || 'claude',
+            provider: config.agent?.provider || 'openai',
+            workspace: config.agent?.workspace || '~/clank',
             permissionMode: 'bypassPermissions',
-            opencode: config.agent?.opencode || {}
         })
         this.commandHandler = new CommandHandler(this)
         this.adapters = new Map()
@@ -168,7 +168,7 @@ class Gateway {
         console.log(`Workspace: ~/clank/`)
         console.log('')
 
-        const platforms = ['whatsapp', 'imessage', 'telegram', 'signal']
+        const platforms = ['whatsapp', 'imessage', 'telegram', 'signal', 'discord']
         for (const p of platforms) {
             const pc = (config as any)[p]
             if (!pc?.enabled) continue
@@ -248,6 +248,20 @@ class Gateway {
             }
         }
 
+        // Initialize Discord adapter
+        if (config.discord?.enabled) {
+            console.log('[Gateway] Initializing Discord adapter...')
+            const discord = new DiscordAdapter(config.discord)
+            this.setupAdapter(discord, 'discord', config.discord)
+            this.adapters.set('discord', discord)
+
+            try {
+                await discord.start()
+            } catch (err: any) {
+                console.error('[Gateway] Discord adapter failed to start:', err.message)
+            }
+        }
+
         // Handle shutdown
         process.on('SIGINT', () => this.stop())
         process.on('SIGTERM', () => this.stop())
@@ -257,7 +271,7 @@ class Gateway {
 
         console.log('')
         console.log('[Gateway] Ready and listening for messages')
-        console.log('[Gateway] Using Claude Agent SDK with memory + cron + Composio')
+        console.log('[Gateway] Using Vercel AI SDK with memory + cron + Composio')
         console.log('[Gateway] Commands: /help, /new, /status, /memory, /stop')
     }
 

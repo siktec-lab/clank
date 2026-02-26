@@ -14,16 +14,17 @@
         "setup": "tsx src/cli.ts setup",
         "cli": "tsx src/cli.ts",
         "lint": "eslint src",
-        "lint-fix": "eslint src --fix"
+        "lint-fix": "eslint src --fix",
+        "test": "make -C tests test-all"
     },
     "dependencies": {
         "@ai-sdk/anthropic": "^3.0.47",
         "@ai-sdk/openai": "^3.0.33",
         "@composio/core": "latest",
         "@modelcontextprotocol/sdk": "^1.27.1",
-        "@opencode-ai/sdk": "latest",
         "@whiskeysockets/baileys": "^6.7.16",
         "ai": "^6.0.99",
+        "discord.js": "^14.25.1",
         "dotenv": "^17.2.4",
         "node-telegram-bot-api": "^0.66.0",
         "oh-my-logo": "^0.4.0",

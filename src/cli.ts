@@ -4,6 +4,7 @@ import 'dotenv/config'
 import { createInterface } from 'readline'
 import { existsSync, readFileSync, writeFileSync } from 'fs'
 import { fileURLToPath } from 'url'
+import AIAgent from './agent/ai-agent.js'
 import path from 'path'
 import { execSync } from 'child_process'
 
@@ -131,8 +132,8 @@ async function changeProvider(): Promise<void> {
     print(`  Current: ${currentProvider}\n`, colors.dim)
 
     const providerLines = [
-        [colors.red, '  1) Claude Agent SDK'],
-        [colors.green, '  2) Opencode'],
+        [colors.red, '  1) OpenAI (GPT-4o)'],
+        [colors.green, '  2) Anthropic (Claude)'],
         [colors.dim, ''],
     ]
     for (const [color, text] of providerLines) {
@@ -144,10 +145,10 @@ async function changeProvider(): Promise<void> {
     let newProvider
     switch (choice.trim()) {
         case '1':
-            newProvider = 'claude'
+            newProvider = 'openai'
             break
         case '2':
-            newProvider = 'opencode'
+            newProvider = 'anthropic'
             break
         default:
             print('\nNo change.\n', colors.dim)
@@ -283,7 +284,7 @@ async function terminalChat(): Promise<void> {
 
     try {
     // Import required modules
-        const { default: ClaudeAgent } = await import('./agent/claude-agent.js')
+        const { default: AIAgent } = await import('./agent/ai-agent.js')
         const { default: config } = await import('./config.js')
         const { Composio } = await import('@composio/core')
 
@@ -305,11 +306,10 @@ async function terminalChat(): Promise<void> {
         }
 
         // Create agent with selected provider
-        const agent = new ClaudeAgent({
-            allowedTools: config.agent?.allowedTools || ['Read', 'Write', 'Edit', 'Bash', 'Glob', 'Grep'],
+        const agent = new AIAgent({
             maxTurns: config.agent?.maxTurns || 50,
             provider: selectedProvider,
-            opencode: config.agent?.opencode || {}
+            workspace: config.agent?.workspace || '~/clank',
         })
 
         // Pre-initialize provider (connect/start server before user types)
