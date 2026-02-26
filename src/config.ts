@@ -2,11 +2,11 @@ import { Config } from './types/index.js'
 
 const parseList = (env?: string): string[] => env ? env.split(',').map(s => s.trim()).filter(Boolean) : []
 
-export default {
+const config: Config = {
     agentId: 'clank',
 
     whatsapp: {
-        enabled: true,
+        enabled: false,
         allowedDMs: parseList(process.env.WHATSAPP_ALLOWED_DMS),       // phone numbers, or '*' for all
         allowedGroups: parseList(process.env.WHATSAPP_ALLOWED_GROUPS),  // group JIDs
         respondToMentionsOnly: true
@@ -20,7 +20,7 @@ export default {
     },
 
     telegram: {
-        enabled: true,
+        enabled: false,
         token: process.env.TELEGRAM_BOT_TOKEN || '',
         allowedDMs: parseList(process.env.TELEGRAM_ALLOWED_DMS),       // user IDs, or '*' for all
         allowedGroups: parseList(process.env.TELEGRAM_ALLOWED_GROUPS),
@@ -49,6 +49,19 @@ export default {
         workspace: '~/clank',        // Agent workspace directory
         maxTurns: 100,                // Max tool-use turns per message
         provider: 'openai',          // 'openai', 'anthropic'
-        identity: process.env.AGENT_IDENTITY || 'clank',  // Identity persona to use (see src/prompts/identities/)
+        identity: process.env.AGENT_IDENTITY || 'clank28',  // Identity persona to use (see src/prompts/identities/)
+    },
+
+    // Optional Tools configuration
+    optionalTools: {
+        weather: {
+            enabled: process.env.ENABLE_WEATHER_TOOL === 'true',
+        },
+        polymarket: {
+            enabled: process.env.ENABLE_POLYMARKET_TOOL === 'true',
+            privateKey: process.env.POLYMARKET_PK || '',
+        }
     }
 }
+
+export default config

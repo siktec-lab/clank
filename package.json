@@ -25,6 +25,8 @@
         "@whiskeysockets/baileys": "^6.7.16",
         "ai": "^6.0.99",
         "discord.js": "^14.25.1",
+        "ethers": "^5.7.2",
+        "@polymarket/clob-client": "latest",
         "dotenv": "^17.2.4",
         "node-telegram-bot-api": "^0.66.0",
         "oh-my-logo": "^0.4.0",

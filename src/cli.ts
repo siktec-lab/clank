@@ -310,6 +310,7 @@ async function terminalChat(): Promise<void> {
             maxTurns: config.agent?.maxTurns || 50,
             provider: selectedProvider,
             workspace: config.agent?.workspace || '~/clank',
+            identity: config.agent?.identity || 'clank28',
         })
 
         // Pre-initialize provider (connect/start server before user types)

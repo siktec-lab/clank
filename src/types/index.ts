@@ -81,5 +81,15 @@ export interface Config {
         workspace: string
         maxTurns: number
         provider: string
+        identity?: string
+    }
+    optionalTools?: {
+        weather?: {
+            enabled: boolean
+        }
+        polymarket?: {
+            enabled: boolean
+            privateKey?: string
+        }
     }
 }

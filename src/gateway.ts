@@ -34,11 +34,17 @@ class Gateway {
             provider: config.agent?.provider || 'openai',
             workspace: config.agent?.workspace || '~/clank',
             permissionMode: 'bypassPermissions',
+            identity: config.agent?.identity || 'clank28',
         })
         this.commandHandler = new CommandHandler(this)
         this.adapters = new Map()
         this.pendingApprovals = new Map() // chatId -> { resolve, timeout }
-        this.composio = new Composio()
+        if (process.env.COMPOSIO_API_KEY) {
+            this.composio = new Composio()
+        } else {
+            console.warn('[Warning] COMPOSIO_API_KEY not found. Composio tools disabled.')
+            this.composio = null as any
+        }
         this.composioSession = null
         this.mcpServers = {}
         this.setupQueueMonitoring()
@@ -47,6 +53,11 @@ class Gateway {
     }
 
     async initMcpServers(): Promise<void> {
+        if (!this.composio) {
+            console.log('[Composio] Disabled (no API key)')
+            return
+        }
+
         const userId = config.agentId || 'clank-user'
         console.log('[Composio] Initializing session for:', userId)
         try {

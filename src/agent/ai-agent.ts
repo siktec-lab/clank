@@ -4,7 +4,9 @@ import { getCronTools, setContext as setCronContext, getScheduler } from '../too
 import { getGatewayTools, setGatewayContext } from '../tools/gateway.js'
 import { getAppleScriptTools } from '../tools/applescript.js'
 import { getCliTools } from '../tools/cli.js'
+import { getOptionalTools } from '../tools/optional/index.js'
 import { getProvider } from '../providers/index.js'
+import config from '../config.js'
 import { AgentProvider } from '../types/index.js'
 import { buildSystemPrompt } from '../prompts/builder.js'
 
@@ -158,11 +160,13 @@ export default class AIAgent extends EventEmitter {
         })
 
         // Combine all allowed tools
+        const optionalTools = getOptionalTools(config.optionalTools)
         const allLocalTools = {
             ...this.cliLocalTools,
             ...this.cronLocalTools,
             ...this.gatewayLocalTools,
-            ...(this.applescriptLocalTools ? this.applescriptLocalTools : {})
+            ...(this.applescriptLocalTools ? this.applescriptLocalTools : {}),
+            ...optionalTools
         }
 
         // Check if composio tools were provided from gateway
