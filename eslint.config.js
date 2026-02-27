@@ -9,6 +9,22 @@ export default tseslint.config(
     ignores: ["dist/**/*", "node_modules/**/*", "eslint.config.js", "**/*.js"]
   },
   {
+    files: ["tests/build/**/*.cjs"],
+    languageOptions: {
+      sourceType: "commonjs",
+      globals: {
+        require: "readonly",
+        __dirname: "readonly",
+        process: "readonly",
+        console: "readonly",
+        module: "readonly"
+      }
+    },
+    rules: {
+      "@typescript-eslint/no-require-imports": "off"
+    }
+  },
+  {
     plugins: {
       '@stylistic': stylistic
     },

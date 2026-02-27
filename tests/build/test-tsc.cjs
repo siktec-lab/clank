@@ -1,9 +1,10 @@
+/// <reference types="node" />
 const cp = require('child_process');
 const path = require('path');
 
 console.log('=== TypeScript Type-Check Test ===\n');
 
-const projectRoot = path.resolve(__dirname, '..');
+const projectRoot = path.resolve(__dirname, '..', '..');
 
 try {
     let cmd = 'npx.cmd';

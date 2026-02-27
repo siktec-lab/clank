@@ -29,6 +29,16 @@ test-discord: ## Discord adapter smoke test
 	@echo ---- Discord Adapter Test ----
 	cd $(ROOT) && npx tsx tests/discord/test-discord.ts
 
+.PHONY: test-tools-core
+test-tools-core: ## Core tools smoke test (cli/cron/gateway/applescript)
+	@echo ---- Core Tools Smoke Test ----
+	cd $(ROOT) && npx tsx tests/tools/test-tools-core.ts
+
+.PHONY: test-tools
+test-tools: ## Optional tools smoke test (weather/polymarket)
+	@echo ---- Optional Tools Smoke Test ----
+	cd $(ROOT) && npx tsx tests/tools/test-tools-optional.ts
+
 .PHONY: test-dist
 test-dist: ## Dist build validation (requires npm run build first)
 	@echo ---- Dist Build Validation ----
@@ -50,7 +60,7 @@ test-tsc: ## TypeScript type-check
 test-build: test-lint test-tsc test-dist ## All build validation tests
 
 .PHONY: test-all
-test-all: test-tsc test-lint test-agent test-cli test-discord ## All tests
+test-all: test-tsc test-lint test-agent test-cli test-discord test-tools-core test-tools ## All tests
 
 # ── Help ─────────────────────────────────────────────────────
 
@@ -63,6 +73,8 @@ help: ## Show available targets
 	@echo   test-agent     Agent connectivity and inference test
 	@echo   test-cli       CLI smoke test
 	@echo   test-discord   Discord adapter smoke test
+	@echo   test-tools-core Core tools smoke test
+	@echo   test-tools     Optional tools smoke test
 	@echo   test-dist      Dist build validation
 	@echo   test-lint      ESLint validation
 	@echo   test-tsc       TypeScript type-check

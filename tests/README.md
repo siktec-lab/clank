@@ -19,6 +19,8 @@ npm test
 | `make test-agent` | Agent instantiation + inference query | ✅ `OPENAI_API_KEY` |
 | `make test-cli` | CLI smoke test (agent + tool loading) | ✅ `OPENAI_API_KEY` |
 | `make test-discord` | Discord adapter module loading | ❌ |
+| `make test-tools-core` | Core tools smoke test (cli/cron/gateway/applescript) | ❌ |
+| `make test-tools` | Optional tools smoke test (weather/polymarket) | ❌ |
 | `make test-dist` | Compiled `dist/` build validation | ✅ `OPENAI_API_KEY` |
 | `make test-lint` | ESLint on `src/` | ❌ |
 | `make test-tsc` | TypeScript type-check (`tsc --noEmit`) | ❌ |
@@ -39,6 +41,9 @@ tests/
 │   └── test-tsc.cjs   ← TypeScript type-check
 ├── cli/
 │   └── test-cli.ts    ← CLI smoke test
+├── tools/
+│   ├── test-tools-core.ts     ← Core tools smoke test
+│   └── test-tools-optional.ts ← Optional tools smoke test
 └── discord/
     └── test-discord.ts ← Discord adapter smoke test
 ```
@@ -58,6 +63,7 @@ These areas don't have tests yet and should be added:
 - [ ] Signal adapter integration
 - [ ] iMessage adapter integration
 - [ ] Memory manager (MemoryManager)
-- [ ] Tool execution (cron, gateway, applescript, cli tools)
+- [x] Tool execution (cron, gateway, applescript, cli tools)
+- [x] Optional tools smoke tests (weather, polymarket)
 - [ ] Gateway HTTP server
 - [ ] Session management
