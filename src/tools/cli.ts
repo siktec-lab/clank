@@ -2,103 +2,19 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import fs from 'fs'
 import path from 'path'
-import os from 'os'
 import { execSync } from 'child_process'
-
-/**
- * Resolve the workspace root to an absolute path.
- * Handles '~' expansion on all platforms.
- */
-function resolveWorkspace(workspace: string): string {
-    if (workspace.startsWith('~')) {
-        return path.join(os.homedir(), workspace.slice(1))
-    }
-    return path.resolve(workspace)
-}
-
-/**
- * Validate that a file path stays within the workspace.
- * Returns the resolved absolute path or throws.
- */
-function safePath(workspace: string, filePath: string): string {
-    const root = resolveWorkspace(workspace)
-
-    // If the path is absolute, check it's within workspace
-    const resolved = path.isAbsolute(filePath)
-        ? path.resolve(filePath)
-        : path.resolve(root, filePath)
-
-    if (!resolved.startsWith(root)) {
-        throw new Error(`Path "${filePath}" is outside the workspace. Access denied.`)
-    }
-
-    return resolved
-}
-
-/**
- * Recursively list files matching a simple glob-like pattern.
- * Supports '*' and '**' in pattern segments.
- */
-function globFiles(dir: string, pattern: string, maxResults = 200): string[] {
-    const results: string[] = []
-
-    function matchSimple(name: string, pat: string): boolean {
-        if (pat === '*') return true
-        if (!pat.includes('*')) return name === pat
-        // Convert glob to regex
-        const regex = new RegExp('^' + pat.replace(/\./g, '\\.').replace(/\*/g, '.*') + '$')
-        return regex.test(name)
-    }
-
-    function walk(currentDir: string, depth = 0) {
-        if (results.length >= maxResults || depth > 20) return
-
-        let entries: fs.Dirent[]
-        try {
-            entries = fs.readdirSync(currentDir, { withFileTypes: true })
-        } catch {
-            return
-        }
-
-        for (const entry of entries) {
-            if (results.length >= maxResults) break
-
-            // Skip common noisy directories
-            if (entry.isDirectory() && ['node_modules', '.git', 'dist', '.next'].includes(entry.name)) {
-                continue
-            }
-
-            const fullPath = path.join(currentDir, entry.name)
-
-            if (entry.isDirectory()) {
-                walk(fullPath, depth + 1)
-            } else if (matchSimple(entry.name, pattern)) {
-                results.push(fullPath)
-            }
-        }
-    }
-
-    // Check if pattern has directory components
-    const patternDir = path.dirname(pattern)
-
-    if (patternDir && patternDir !== '.') {
-        const searchDir = path.resolve(dir, patternDir)
-        if (fs.existsSync(searchDir)) {
-            walk(searchDir)
-        }
-    } else {
-        walk(dir)
-    }
-
-    return results
-}
+import {
+    globFilesInDirectory,
+    resolveWorkspacePath,
+    safePathInWorkspace,
+} from '../common/paths.js'
 
 /**
  * Get CLI tools for file operations and shell commands.
  * All operations are scoped to the workspace directory.
  */
 export function getCliTools(workspace: string = '~/clank') {
-    const root = resolveWorkspace(workspace)
+    const root = resolveWorkspacePath(workspace)
 
     // Ensure workspace directory exists
     if (!fs.existsSync(root)) {
@@ -113,7 +29,7 @@ export function getCliTools(workspace: string = '~/clank') {
             }),
             execute: async ({ file_path }: { file_path: string }) => {
                 try {
-                    const absPath = safePath(workspace, file_path)
+                    const absPath = safePathInWorkspace(workspace, file_path)
                     if (!fs.existsSync(absPath)) {
                         return JSON.stringify({ success: false, error: `File not found: ${file_path}` })
                     }
@@ -140,7 +56,7 @@ export function getCliTools(workspace: string = '~/clank') {
                 inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     try {
-                        const absPath = safePath(workspace, args.file_path)
+                        const absPath = safePathInWorkspace(workspace, args.file_path)
                         const dir = path.dirname(absPath)
                         if (!fs.existsSync(dir)) {
                             fs.mkdirSync(dir, { recursive: true })
@@ -171,7 +87,7 @@ export function getCliTools(workspace: string = '~/clank') {
                 inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     try {
-                        const absPath = safePath(workspace, args.file_path)
+                        const absPath = safePathInWorkspace(workspace, args.file_path)
                         if (!fs.existsSync(absPath)) {
                             return JSON.stringify({ success: false, error: `File not found: ${args.file_path}` })
                         }
@@ -254,7 +170,7 @@ export function getCliTools(workspace: string = '~/clank') {
                 execute: async (args: z.infer<typeof params>) => {
                     try {
                         const max = Math.min(args.max_results || 100, 500)
-                        const files = globFiles(root, args.pattern, max)
+                        const files = globFilesInDirectory(root, args.pattern, max)
                         const relativePaths = files.map(f => path.relative(root, f))
                         return JSON.stringify({
                             success: true,
@@ -283,7 +199,7 @@ export function getCliTools(workspace: string = '~/clank') {
                     try {
                         const max = Math.min(args.max_results || 50, 200)
                         const fileGlob = args.file_pattern || '*'
-                        const files = globFiles(root, fileGlob, 500)
+                        const files = globFilesInDirectory(root, fileGlob, 500)
                         const searchPattern = args.pattern.toLowerCase()
 
                         const matches: { file: string, line: number, content: string }[] = []
