@@ -39,7 +39,7 @@ export function getPolymarketTools(config: { privateKey: string }) {
                     return JSON.stringify({ success: false, error: err.message })
                 }
             }
-        }),
+        } as any),
 
         poly_get_orderbook: tool({
             description: 'Get the current order book (bids and asks) for a specific token identifier. This evaluates current price and depth.',
@@ -55,7 +55,7 @@ export function getPolymarketTools(config: { privateKey: string }) {
                     return JSON.stringify({ success: false, error: err.message })
                 }
             }
-        }),
+        } as any),
 
         poly_get_portfolio: tool({
             description: 'Get your current active positions (portfolio) on Polymarket or balances. Requires the private key to have been configured.',
@@ -65,15 +65,13 @@ export function getPolymarketTools(config: { privateKey: string }) {
                 if (!config.privateKey) return JSON.stringify({ success: false, error: 'Cannot fetch portfolio: POLYMARKET_PK is not configured' })
                 
                 try {
-                    // ClobClient balance/position fetching (simplified for basic interaction)
-                    // The SDK allows fetching open orders specifically
                     const orders = await client.getOpenOrders({})
                     return JSON.stringify({ success: true, has_wallet: true, open_orders: orders })
                 } catch (err: any) {
                     return JSON.stringify({ success: false, error: err.message })
                 }
             }
-        }),
+        } as any),
 
         poly_place_order: tool({
             description: 'Place a new limit or market order on a specific Polymarket outcome. Requires private key to be configured. ALWAYS summarize risk/EV before suggesting usage.',
@@ -88,18 +86,15 @@ export function getPolymarketTools(config: { privateKey: string }) {
                 if (!config.privateKey) return JSON.stringify({ success: false, error: 'Cannot execute trade: POLYMARKET_PK is not configured.' })
                 
                 try {
-                    // This is a minimal implementation for demonstration
-                    // A real integration would need approvals, allowance checks, etc.
                     const orderData = {
                         tokenID: token_id,
-                        price: price || 0, // Market orders might need specific handling based on API
+                        price: price || 0,
                         side,
                         size,
                         feeRateBps: 0,
-                        nonce: 0 // In real impl, handled by SDK/wallet
+                        nonce: 0
                     }
                     
-                    // Create and post order
                     const order = await client.createOrder(orderData as any)
                     const response = await client.postOrder(order)
                     
@@ -108,6 +103,6 @@ export function getPolymarketTools(config: { privateKey: string }) {
                     return JSON.stringify({ success: false, error: err.message })
                 }
             }
-        })
+        } as any)
     }
 }

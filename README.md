@@ -78,46 +78,30 @@ npm start
 
 This launches the gateway interactive menu:
 ```
-1) Terminal chat      — talk to the assistant locally via terminal
-2) Start gateway      — run the messaging gateway for Discord/WhatsApp
-3) Setup adapters     — configure messaging platforms
-4) Show current config
-5) Test connection
-6) Change provider
-7) Exit
+1) Terminal chat              — talk to the assistant locally (acts as Thin Client if Gateway is up)
+2) Start Server (Foreground)  — run the messaging gateway for Discord/WhatsApp inside this terminal
+3) Start Server (Background)  — spawn the daemon in the background
+4) Setup adapters             — configure messaging platforms
+...
 ```
 
 To jump directly into terminal chat, you can run:
 ```bash
 npm run cli chat
 ```
+*Note: If the Gateway server is already running in the background, `clank chat` automatically connects to it over HTTP (Thin Client mode), ensuring only one single AI agent instance is orchestrating the workspace.*
 
 ---
 
-## Configuration
+## Blueprint & Web Onboarding Architecture
 
-All core settings live in `src/config.ts` and pull values from your `.env` file. You can configure:
-- The active AI provider (`openai` vs `anthropic`)
-- Allowed user IDs and group IDs for messaging platforms (preventing spam)
-- Optional Tool feature flags
+Clank replaces the traditional "system prompt block" with a modular Blueprint template system and a beautiful Web-based Onboarding UI.
 
----
+1. **Blueprints (`src/blueprints/`)**: You define core agent archetypes here (e.g. `clank`, `sage`, `clank28`). Blueprints contain raw `persona.md` files equipped with Mustache template variables (`{{variable}}`), along with an `onboarding.json` form schema.
+2. **Web Setup (`http://localhost:4096`)**: When you boot the gateway for the first time, or if no identity exists, it hosts an Onboarding server. Visit the URL to visually configure your API keys, Polymarket keys, and custom prompt settings.
+3. **Identities (`data/identities/<name>`)**: Upon submitting the web form, the Gateway clones the blueprint, evaluates all template variables cleanly, encrypts keys, and drops the live config into this active data folder.
 
-## Identity System
-
-Clank replaces the traditional "system prompt block" with a complex, modular identity builder. You can define new agents by creating a folder in `src/prompts/identities/<name>`.
-
-Each identity folder contains these files:
-1. `persona.md` - Who the agent is and what they specialize in.
-2. `life-goals.md` - Core motivations governing their autonomous decisions.
-3. `style.md` - Tone, formatting rules, and vibe.
-4. `config.json` - (Optional) Identitity-specific tool configurations (e.g., Polymarket, Weather). Supports '$VAR_NAME' notation to map to environment variables.
-
-Toggle identities using the `.env` variable:
-```properties
-AGENT_IDENTITY=clank28
-```
-*Current default identities include `clank` (general assistant), `sage` (slow, methodical advisor), and `clank28` (energetic high-EV Polymarket trader).*
+All adapters read directly from the generated active Identity!
 
 ---
 
@@ -180,17 +164,15 @@ For 500+ standard app integrations (Google Auth, GitHub, Linear, etc.), provide 
 ```text
 src/
 ├── adapters/          # Integrations for Discord, WhatsApp, Telegram, etc.
+├── admin/             # Static HTML/CSS for the setup UI & Dashboard
 ├── agent/             # Core AIAgent class unifying tools, prompt building, and routing
+├── blueprints/        # The base templates for personalities with JSON schemas
 ├── commands/          # Interactive CLI menu handler
 ├── memory/            # Manager for long-term state
-├── prompts/           # The Identity System and shared Tool Prompts
-│   ├── identities/    # persona.md, life-goals.md, style.md configurations
-│   └── parts/         # Modular system prompts injectables (memory.md, cron.md)
-├── providers/         # Vercel AI SDK initialization (Anthropic, OpenAI)
-├── tools/             # Built-in Tools
-│   └── optional/      # Opt-in specialized tools (Weather, Polymarket)
-├── types/             # TypeScript interfaces
-├── cli.ts             # CLI entry
+├── tools/             # Built-in & Optional Tools (CLI, Composio, Polymarket)
+├── cli.ts             # CLI entry (also acts as Thin Client chat over HTTP)
 ├── config.ts          # Core application configuration
-└── gateway.ts         # Platform adapter coordinator
+└── gateway.ts         # Server daemon coordinating HTTP, onboarding, and messaging
+data/
+└── identities/        # Live, instantiated agent configurations generated through the Web UI
 ```

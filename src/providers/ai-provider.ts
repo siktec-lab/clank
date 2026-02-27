@@ -68,20 +68,25 @@ export class AIProvider extends BaseProvider {
                 maxSteps: maxTurns
             } as any)
 
+            console.log('[DEBUG] Tools passed to streamText:', Object.keys(activeTools))
             for await (const part of result.fullStream) {
+                console.log('[DEBUG] Stream part:', part.type, JSON.stringify(part).substring(0, 200))
                 if (part.type === 'text-delta') {
                     yield {
                         type: 'stream_event',
                         event: { type: 'content_block_delta', delta: { type: 'text_delta', text: (part as any).textDelta || (part as any).text } }
                     }
                 } else if (part.type === 'tool-call') {
+                    console.log('[DEBUG] Tool call:', part.toolName, (part as any).args || (part as any).input)
                     yield {
                         type: 'stream_event',
                         event: { type: 'content_block_start', content_block: { type: 'tool_use', name: part.toolName, id: part.toolCallId, input: (part as any).input || (part as any).args } }
                     }
                 } else if (part.type === 'tool-result') {
+                    console.log('[DEBUG] Tool result:', JSON.stringify(part).substring(0, 300))
                     yield { type: 'tool_result', result: (part as any).output || (part as any).result }
                 } else if (part.type === 'error') {
+                    console.log('[DEBUG] Error:', part.error)
                     yield { type: 'error', error: part.error }
                 }
             }

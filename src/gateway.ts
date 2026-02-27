@@ -181,6 +181,7 @@ class Gateway {
         const { existsSync, readdirSync } = fs
         const identitiesDir = path.join(process.cwd(), 'data', 'identities')
         
+        // Check if there is an active identity:
         let hasActiveIdentity = false
         if (existsSync(identitiesDir)) {
             const dirs = readdirSync(identitiesDir, { withFileTypes: true })
@@ -188,6 +189,7 @@ class Gateway {
             if (dirs.length > 0) hasActiveIdentity = true
         }
 
+        // If no active identity, start in onboarding mode:
         if (!hasActiveIdentity) {
             p.log.warn('No active identity found. Clank is entering Onboarding Mode.')
             const port = process.env.PORT || 4096
@@ -198,6 +200,7 @@ class Gateway {
 
         p.log.info(pc.cyan(`\n🔌 Gateway Engine Active [${config.agentId}]`))
 
+        // Log platform security settings:
         const platforms = ['whatsapp', 'imessage', 'telegram', 'signal', 'discord']
         for (const plat of platforms) {
             const platConfig = (config as any)[plat]
@@ -207,6 +210,7 @@ class Gateway {
             p.log.step(`[Security] ${plat}: DMs=${dms} | Groups=${groups}`)
         }
 
+        // Initialize MCP servers:
         await this.initMcpServers()
         this.agentRunner.setMcpServers(this.mcpServers)
 
@@ -220,6 +224,7 @@ class Gateway {
             }
         }
 
+        // Set gateway pointer to agent:
         this.agentRunner.agent.gateway = this
 
         // Initialize WhatsApp adapter
@@ -250,7 +255,7 @@ class Gateway {
             }
         }
 
-
+        // Initialize Telegram adapter
         if (config.telegram?.enabled) {
             p.log.step('[Gateway] Spinning up Telegram adapter...')
             const telegram = new TelegramAdapter(config.telegram)
@@ -310,11 +315,12 @@ class Gateway {
             'Endpoints'
         )
 
-        // --- Post-Onboarding Greeting Logic (Direct Injection) ---
+        // Post-Onboarding Greeting Logic (Direct Injection)
         const { loadIdentityConfig } = await import('./blueprints/identityConfig.js')
         const activeIdentity = config.agent?.identity || config.agentId || 'clank28'
         const idConfig = loadIdentityConfig(activeIdentity)
         
+        // Check if there is a pending onboarding task:
         const pendingFile = path.join(process.cwd(), 'data', 'identities', activeIdentity, '.onboarding_pending')
         if (idConfig?.postOnboardingPrompt && fs.existsSync(pendingFile)) {
             p.log.info('Executing post-onboarding initialization task...')
@@ -322,6 +328,7 @@ class Gateway {
             // Delete the marker file so it only runs once
             fs.unlinkSync(pendingFile)
 
+            // Execute the post-onboarding task:
             setTimeout(async () => {
                 try {
                     // Inject directly into the engine, bypassing the adapter layer entirely

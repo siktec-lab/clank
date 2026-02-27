@@ -21,6 +21,6 @@ export function getWeatherTool() {
                     return JSON.stringify({ success: false, error: err.message })
                 }
             }
-        })
+        } as any)
     }
 }
