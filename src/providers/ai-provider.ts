@@ -1,4 +1,4 @@
-import { streamText, tool } from 'ai'
+import { streamText } from 'ai'
 import { openai } from '@ai-sdk/openai'
 import { anthropic } from '@ai-sdk/anthropic'
 import { BaseProvider } from './base-provider.js'
@@ -20,7 +20,7 @@ export class AIProvider extends BaseProvider {
         ]
     }
 
-    abort(chatId: string): boolean {
+    abort(_chatId: string): boolean {
         // Implement abort logic if needed, Vercel handle abortSignal inherently
         return false
     }
@@ -28,8 +28,8 @@ export class AIProvider extends BaseProvider {
     async *query(params: any): AsyncGenerator<any, void, unknown> {
         const {
             prompt,
-            chatId,
-            mcpServers = {},
+            chatId: _chatId,
+            mcpServers: _mcpServers = {},
             allowedTools = [],
             maxTurns = 50,
             systemPrompt = null
@@ -56,7 +56,7 @@ export class AIProvider extends BaseProvider {
         // Build tool mapping from provided tools
         const activeTools: Record<string, any> = {}
         if (allowedTools && typeof allowedTools === 'object' && !Array.isArray(allowedTools)) {
-             Object.assign(activeTools, allowedTools)
+            Object.assign(activeTools, allowedTools)
         }
 
         try {

@@ -43,7 +43,7 @@ export default class SignalAdapter extends BaseAdapter {
                 if (data.method === 'receive') {
                     await this.handleMessage(data.params)
                 }
-            } catch (err) {
+            } catch (_err) {
                 // Not JSON or parse error, ignore
             }
         })

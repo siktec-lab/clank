@@ -172,7 +172,7 @@ export default class WhatsAppAdapter extends BaseAdapter {
         if (!this.sock) return
         try {
             await this.sock.sendPresenceUpdate('composing', chatId)
-        } catch (err) {
+        } catch (_err) {
             // Ignore
         }
     }
@@ -181,7 +181,7 @@ export default class WhatsAppAdapter extends BaseAdapter {
         if (!this.sock) return
         try {
             await this.sock.sendPresenceUpdate('paused', chatId)
-        } catch (err) {
+        } catch (_err) {
             // Ignore
         }
     }
@@ -192,7 +192,7 @@ export default class WhatsAppAdapter extends BaseAdapter {
             await this.sock.sendMessage(chatId, {
                 react: { text: emoji, key: { remoteJid: chatId, id: messageId } }
             })
-        } catch (err) {
+        } catch (_err) {
             // Ignore
         }
     }

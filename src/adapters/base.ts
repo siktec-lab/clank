@@ -32,7 +32,7 @@ export default class BaseAdapter implements ChatAdapter {
    * @param chatId - The chat identifier
    * @param text - The message text to send
    */
-    async sendMessage(chatId: string, text: string): Promise<void> {
+    async sendMessage(_chatId: string, _text: string): Promise<void> {
         throw new Error('sendMessage() must be implemented by subclass')
     }
 

@@ -100,7 +100,7 @@ export default class CommandHandler {
         return false
     }
 
-    async handleReset(sessionKey: string, adapter: ChatAdapter, chatId: string): Promise<{ handled: boolean, response?: string }> {
+    async handleReset(sessionKey: string, _adapter: ChatAdapter, _chatId: string): Promise<{ handled: boolean, response?: string }> {
     // Clear the session
         const sessionManager = this.gateway.sessionManager
         const agentRunner = this.gateway.agentRunner
@@ -125,7 +125,7 @@ export default class CommandHandler {
         const sessionManager = this.gateway.sessionManager
         const agentRunner = this.gateway.agentRunner
 
-        const session = sessionManager.sessions.get(sessionKey)
+        const _session = sessionManager.sessions.get(sessionKey)
         const agentSession = agentRunner.agent.sessions.get(sessionKey)
         const queueStatus = agentRunner.getQueueStatus(sessionKey)
         const globalStats = agentRunner.getGlobalStats()

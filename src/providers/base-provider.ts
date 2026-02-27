@@ -60,7 +60,7 @@ export class BaseProvider implements AgentProvider {
    * @param params
    * @yields Streaming response chunks
    */
-    async *query(params: any): AsyncGenerator<any, void, unknown> {
+    async *query(_params: any): AsyncGenerator<any, void, unknown> {
         throw new Error('Provider must implement query method');
         yield null; // to satisfy typings
     }
@@ -88,7 +88,7 @@ export class BaseProvider implements AgentProvider {
    * @param chatId
    * @returns True if aborted, false if no active query
    */
-    abort(chatId: string): boolean {
+    abort(_chatId: string): boolean {
     // Override in subclass to implement abort functionality
         return false;
     }

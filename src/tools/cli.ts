@@ -80,7 +80,6 @@ function globFiles(dir: string, pattern: string, maxResults = 200): string[] {
 
     // Check if pattern has directory components
     const patternDir = path.dirname(pattern)
-    const patternBase = path.basename(pattern)
 
     if (patternDir && patternDir !== '.') {
         const searchDir = path.resolve(dir, patternDir)

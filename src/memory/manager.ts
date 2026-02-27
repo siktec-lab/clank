@@ -177,7 +177,7 @@ export default class MemoryManager {
                 .filter(f => f.endsWith('.md'))
                 .sort()
                 .reverse()
-        } catch (err) {
+        } catch (_err) {
             return []
         }
     }

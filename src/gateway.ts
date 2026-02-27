@@ -80,29 +80,29 @@ class Gateway {
     }
 
     setupQueueMonitoring(): void {
-        this.agentRunner.on('queued', ({ runId, sessionKey, position, queueLength }: any) => {
+        this.agentRunner.on('queued', ({ runId: _runId, sessionKey: _sessionKey, position, queueLength }: any) => {
             if (position > 0) {
                 console.log(`[Queue] 📥 Queued: position ${position + 1}, ${queueLength} pending`)
             }
         })
 
-        this.agentRunner.on('processing', ({ runId, waitTimeMs, remainingInQueue }: any) => {
+        this.agentRunner.on('processing', ({ runId: _runId, waitTimeMs, remainingInQueue }: any) => {
             if (waitTimeMs > 100) {
                 console.log(`[Queue] ⚙️  Processing (waited ${Math.round(waitTimeMs)}ms, ${remainingInQueue} remaining)`)
             }
         })
 
-        this.agentRunner.on('completed', ({ runId, processingTimeMs }: any) => {
+        this.agentRunner.on('completed', ({ runId: _runId, processingTimeMs }: any) => {
             console.log(`[Queue] ✓ Completed in ${Math.round(processingTimeMs)}ms`)
         })
 
-        this.agentRunner.on('failed', ({ runId, error }: any) => {
+        this.agentRunner.on('failed', ({ runId: _runId, error }: any) => {
             console.log(`[Queue] ✗ Failed: ${error}`)
         })
     }
 
     setupAgentMonitoring(): void {
-        this.agentRunner.on('agent:tool', ({ sessionKey, name }: any) => {
+        this.agentRunner.on('agent:tool', ({ sessionKey: _sessionKey, name }: any) => {
             console.log(`[Agent] 🔧 Using tool: ${name}`)
         })
     }
@@ -350,7 +350,7 @@ class Gateway {
         }
     }
 
-    setupAdapter(adapter: ChatAdapter, platform: string, platformConfig: any): void {
+    setupAdapter(adapter: ChatAdapter, platform: string, _platformConfig: any): void {
         adapter.onMessage(async (message: any) => {
             const sessionKey = adapter.generateSessionKey(config.agentId, platform, message)
 
@@ -410,7 +410,7 @@ class Gateway {
 
                 // Enqueue agent run with optional image
                 console.log(`[${platform.toUpperCase()}] Processing...`)
-                const response = await this.agentRunner.enqueueRun(
+                await this.agentRunner.enqueueRun(
                     sessionKey,
                     message.text,
                     adapter,
@@ -472,7 +472,7 @@ class Gateway {
                     const css = fs.readFileSync(cssPath, 'utf8')
                     res.writeHead(200, { 'Content-Type': 'text/css' })
                     res.end(css)
-                } catch (err: any) {
+                } catch (_err: any) {
                     res.writeHead(404, { 'Content-Type': 'text/plain' })
                     res.end('Not found')
                 }
@@ -492,7 +492,7 @@ class Gateway {
                     const qrDataUrl = await QRCode.toDataURL(wa.latestQr, { width: 400, margin: 2 })
                     res.writeHead(200, { 'Content-Type': 'text/html' })
                     res.end(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta http-equiv="refresh" content="10"><title>WhatsApp QR</title><style>body{font-family:system-ui;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#111;color:#fff}img{border-radius:12px}</style></head><body><h2>Scan with WhatsApp</h2><img src="${qrDataUrl}" alt="QR Code"/><p>Page refreshes automatically.</p></body></html>`)
-                } catch (err: any) {
+                } catch (_err: any) {
                     res.writeHead(500, { 'Content-Type': 'text/plain' })
                     res.end('Failed to generate QR')
                 }
@@ -647,7 +647,7 @@ class Gateway {
                             res.write(`data: ${JSON.stringify({ type: 'error', error: err.message })}\n\n`)
                             res.end()
                         }
-                    } catch (err: any) {
+                    } catch (_err: any) {
                         res.writeHead(400)
                         res.end('Bad Request')
                     }

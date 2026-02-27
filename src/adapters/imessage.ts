@@ -86,7 +86,7 @@ export default class iMessageAdapter extends BaseAdapter {
             try {
                 const json = JSON.parse(line)
                 this.handleMessage(json)
-            } catch (err: any) {
+            } catch (_err: any) {
                 // Might be a log line, not JSON
                 if (!line.startsWith('[') && !line.includes('watching')) {
                     console.log('[iMessage] Non-JSON output:', line)
