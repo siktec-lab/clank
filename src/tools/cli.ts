@@ -14,6 +14,8 @@ import {
  * All operations are scoped to the workspace directory.
  */
 export function getCliTools(workspace: string = '~/clank') {
+
+    // Resolve the absolute path of the workspace:
     const root = resolveWorkspacePath(workspace)
 
     // Ensure workspace directory exists
@@ -21,7 +23,10 @@ export function getCliTools(workspace: string = '~/clank') {
         fs.mkdirSync(root, { recursive: true })
     }
 
+    // Define CLI tools:
     return {
+
+        // Tool to read a file's content
         cli_read: tool({
             description: 'Read the contents of a file in the workspace. Returns the file text. Use relative paths from the workspace root.',
             inputSchema: z.object({
@@ -29,22 +34,40 @@ export function getCliTools(workspace: string = '~/clank') {
             }),
             execute: async ({ file_path }: { file_path: string }) => {
                 try {
-                    const absPath = safePathInWorkspace(workspace, file_path)
+                    const absPath = safePathInWorkspace(workspace, file_path);
+
+                    // If file doesn't exist, return an error message instead of throwing
                     if (!fs.existsSync(absPath)) {
-                        return JSON.stringify({ success: false, error: `File not found: ${file_path}` })
+                        return JSON.stringify({
+                            success: false,
+                            error: `File not found: ${file_path}`
+                        })
                     }
+
+                    // For safety, limit file size to 512KB
                     const stat = fs.statSync(absPath)
                     if (stat.size > 512 * 1024) {
                         return JSON.stringify({ success: false, error: `File too large (${Math.round(stat.size / 1024)}KB). Max 512KB.` })
                     }
+
+                    // Read and return file content
                     const content = fs.readFileSync(absPath, 'utf-8')
-                    return JSON.stringify({ success: true, path: file_path, size: stat.size, content })
+                    return JSON.stringify({
+                        success: true,
+                        path: file_path,
+                        size: stat.size,
+                        content
+                    })
                 } catch (err: any) {
-                    return JSON.stringify({ success: false, error: err.message })
+                    return JSON.stringify({
+                        success: false,
+                        error: err.message
+                    })
                 }
             }
         }),
 
+        // Tool to write or append to a file:
         cli_write: (() => {
             const params = z.object({
                 file_path: z.string().describe('Path to the file to write (relative to workspace). Parent directories are created automatically.'),
@@ -56,8 +79,11 @@ export function getCliTools(workspace: string = '~/clank') {
                 inputSchema: params,
                 execute: async (args: z.infer<typeof params>) => {
                     try {
+                        // Ensure the file path is within the workspace and get absolute path
                         const absPath = safePathInWorkspace(workspace, args.file_path)
                         const dir = path.dirname(absPath)
+
+                        // Ensure parent directory exists
                         if (!fs.existsSync(dir)) {
                             fs.mkdirSync(dir, { recursive: true })
                         }
@@ -66,15 +92,26 @@ export function getCliTools(workspace: string = '~/clank') {
                         } else {
                             fs.writeFileSync(absPath, args.content, 'utf-8')
                         }
+
+                        // Return success with file info
                         const stat = fs.statSync(absPath)
-                        return JSON.stringify({ success: true, path: args.file_path, size: stat.size, action: args.append ? 'appended' : 'written' })
+                        return JSON.stringify({
+                            success: true,
+                            path: args.file_path,
+                            size: stat.size,
+                            action: args.append ? 'appended' : 'written'
+                        })
                     } catch (err: any) {
-                        return JSON.stringify({ success: false, error: err.message })
+                        return JSON.stringify({
+                            success: false,
+                            error: err.message
+                        })
                     }
                 }
             })
         })(),
 
+        // Tool to edit a file by finding and replacing text
         cli_edit: (() => {
             const params = z.object({
                 file_path: z.string().describe('Path to the file to edit (relative to workspace)'),
@@ -88,12 +125,22 @@ export function getCliTools(workspace: string = '~/clank') {
                 execute: async (args: z.infer<typeof params>) => {
                     try {
                         const absPath = safePathInWorkspace(workspace, args.file_path)
+
+                        // Check if file exists
                         if (!fs.existsSync(absPath)) {
-                            return JSON.stringify({ success: false, error: `File not found: ${args.file_path}` })
+                            return JSON.stringify({
+                                success: false,
+                                error: `File not found: ${args.file_path}`
+                            })
                         }
+
+                        // Check if text to find exists in the file:
                         let content = fs.readFileSync(absPath, 'utf-8')
                         if (!content.includes(args.find)) {
-                            return JSON.stringify({ success: false, error: 'Find text not found in file' })
+                            return JSON.stringify({
+                                success: false,
+                                error: 'Find text not found in file'
+                            })
                         }
 
                         let count = 0
@@ -109,9 +156,16 @@ export function getCliTools(workspace: string = '~/clank') {
                         }
 
                         fs.writeFileSync(absPath, content, 'utf-8')
-                        return JSON.stringify({ success: true, path: args.file_path, replacements: count })
+                        return JSON.stringify({
+                            success: true,
+                            path: args.file_path,
+                            replacements: count
+                        })
                     } catch (err: any) {
-                        return JSON.stringify({ success: false, error: err.message })
+                        return JSON.stringify({
+                            success: false,
+                            error: err.message
+                        })
                     }
                 }
             })
@@ -180,7 +234,10 @@ export function getCliTools(workspace: string = '~/clank') {
                             truncated: relativePaths.length >= max
                         })
                     } catch (err: any) {
-                        return JSON.stringify({ success: false, error: err.message })
+                        return JSON.stringify({
+                            success: false,
+                            error: err.message
+                        })
                     }
                 }
             })
@@ -238,7 +295,10 @@ export function getCliTools(workspace: string = '~/clank') {
                             truncated: matches.length >= max
                         })
                     } catch (err: any) {
-                        return JSON.stringify({ success: false, error: err.message })
+                        return JSON.stringify({
+                            success: false,
+                            error: err.message
+                        })
                     }
                 }
             })
