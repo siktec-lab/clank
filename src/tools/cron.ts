@@ -2,33 +2,18 @@ import { tool } from 'ai'
 import { z } from 'zod'
 import fs from 'fs'
 import path from 'path'
-import os from 'os'
 import { EventEmitter } from 'events'
+import { ONE_SECOND_MS } from '../common/time.js'
+import { getCronJobsPath } from '../common/paths.js'
+import type {
+    CronContext,
+    CronJob,
+    ScheduleCronParams,
+    ScheduleDelayedParams,
+    ScheduleRecurringParams,
+} from '../types/cron/index.js'
 
-const JOBS_FILE = path.join(os.homedir(), '.clank', 'cron-jobs.json')
-
-interface CronJob {
-    id: string
-    type: 'delayed' | 'recurring' | 'cron'
-    platform: string
-    chatId: string
-    sessionKey: string
-    message: string
-    description: string
-    invokeAgent: boolean
-    createdAt: number
-    executeAt?: number
-    intervalMs?: number
-    cron?: string
-    lastRun?: number | null
-    runCount?: number
-}
-
-interface CronContext {
-    platform: string
-    chatId: string | null
-    sessionKey: string | null
-}
+const JOBS_FILE = getCronJobsPath()
 
 /**
  * Cron scheduler state management
@@ -80,10 +65,10 @@ class CronScheduler extends EventEmitter {
         return `cron_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`
     }
 
-    scheduleDelayed(params: { platform: string, chatId: string, message: string, delaySeconds: number, description?: string, sessionKey: string, invokeAgent?: boolean }) {
+    scheduleDelayed(params: ScheduleDelayedParams) {
         const { platform, chatId, message, delaySeconds, description, sessionKey, invokeAgent } = params
         const id = this.generateId()
-        const executeAt = Date.now() + (delaySeconds * 1000)
+        const executeAt = Date.now() + (delaySeconds * ONE_SECOND_MS)
 
         const job: CronJob = {
             id, type: 'delayed', platform, chatId, sessionKey, message, executeAt,
@@ -99,13 +84,13 @@ class CronScheduler extends EventEmitter {
         return { success: true, jobId: id, executeAt: new Date(executeAt).toISOString() }
     }
 
-    scheduleRecurring(params: { platform: string, chatId: string, message: string, intervalSeconds: number, description?: string, sessionKey: string, invokeAgent?: boolean }) {
+    scheduleRecurring(params: ScheduleRecurringParams) {
         const { platform, chatId, message, intervalSeconds, description, sessionKey, invokeAgent } = params
         const id = this.generateId()
 
         const job: CronJob = {
             id, type: 'recurring', platform, chatId, sessionKey, message,
-            intervalMs: intervalSeconds * 1000,
+            intervalMs: intervalSeconds * ONE_SECOND_MS,
             description: description || `Every ${intervalSeconds}s`,
             invokeAgent: invokeAgent || false,
             createdAt: Date.now(), lastRun: null, runCount: 0
@@ -118,7 +103,7 @@ class CronScheduler extends EventEmitter {
         return { success: true, jobId: id, intervalSeconds }
     }
 
-    scheduleCron(params: { platform: string, chatId: string, message: string, cron: string, description?: string, sessionKey: string, invokeAgent?: boolean }) {
+    scheduleCron(params: ScheduleCronParams) {
         const { platform, chatId, message, cron, description, sessionKey, invokeAgent } = params
         const id = this.generateId()
 
