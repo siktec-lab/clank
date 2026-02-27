@@ -54,8 +54,11 @@ function loadSharedPart(part: string): string {
  * List available identity names by scanning the data/identities/ directory.
  */
 export function listIdentities(): string[] {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { readdirSync } = require('fs') as typeof import('fs')
-    const identitiesDir = join(__dirname, '../../data/identities')
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { getIdentitiesDir } = require('../common/paths.js') as typeof import('../common/paths.js')
+    const identitiesDir = getIdentitiesDir()
     if (!existsSync(identitiesDir)) return []
     return readdirSync(identitiesDir, { withFileTypes: true })
         .filter((d: any) => d.isDirectory())

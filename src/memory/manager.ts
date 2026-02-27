@@ -1,9 +1,9 @@
 import fs from 'fs'
 import path from 'path'
-import os from 'os'
+import { getMemoryDir, getWorkspacePath } from '../common/paths.js'
 
-const WORKSPACE = process.env.CLANK_WORKSPACE || path.join(os.homedir(), 'clank')
-const MEMORY_DIR = path.join(WORKSPACE, 'memory')
+const WORKSPACE = getWorkspacePath()
+const MEMORY_DIR = getMemoryDir()
 
 export interface MemorySearchResult {
     file: string

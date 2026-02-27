@@ -10,6 +10,7 @@ import {
     GATEWAY_PID_PATH,
 } from '../common/conf.js'
 import { dirnameFromMetaUrl } from '../common/paths.js'
+import { GATEWAY_HEALTHCHECK_TIMEOUT_MS } from '../common/time.js'
 
 const __dirname = dirnameFromMetaUrl(import.meta.url)
 
@@ -26,7 +27,7 @@ export async function isGatewayRunning(): Promise<boolean> {
         const req = http.get(endpoint('/api/status'), res => {
             resolve(res.statusCode === 200)
         })
-        req.setTimeout(1000, () => {
+        req.setTimeout(GATEWAY_HEALTHCHECK_TIMEOUT_MS, () => {
             req.destroy()
             resolve(false)
         })

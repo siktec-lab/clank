@@ -2,7 +2,13 @@ import { execSync } from 'child_process'
 import * as http from 'http'
 import * as p from '@clack/prompts'
 import pc from 'picocolors'
-import { GATEWAY_BASE_URL } from '../common/conf.js'
+import {
+    DEFAULT_AGENT_IDENTITY,
+    DEFAULT_AGENT_PROVIDER,
+    DEFAULT_AGENT_WORKSPACE,
+    GATEWAY_BASE_URL,
+} from '../common/conf.js'
+import { isExitCommand } from '../common/commands.js'
 
 type ChatDeps = {
     isGatewayRunning: () => Promise<boolean>
@@ -46,7 +52,7 @@ async function thinClientChat(sessionKey: string = `cli:${Date.now()}`): Promise
         text = (text as string).trim()
 
         if (!text) continue
-        if (['exit', 'quit', '/exit', '/quit'].includes(text.toLowerCase())) break
+        if (isExitCommand(text)) break
 
         const spinner = p.spinner()
         spinner.start('Thinking...')
@@ -114,7 +120,7 @@ async function terminalChat(deps: ChatDeps): Promise<void> {
     }
 
     p.intro(pc.red('Starting Local Isolated Terminal Chat...'))
-    const selectedProvider = await deps.getConfiguredProvider()
+    const selectedProvider = await deps.getConfiguredProvider() || DEFAULT_AGENT_PROVIDER
     p.log.info(`Using provider: ${selectedProvider}`)
 
     const spinner = p.spinner()
@@ -140,8 +146,8 @@ async function terminalChat(deps: ChatDeps): Promise<void> {
         const agent = new AIAgent({
             maxTurns: config.agent?.maxTurns || 50,
             provider: selectedProvider,
-            workspace: config.agent?.workspace || '~/clank',
-            identity: config.agent?.identity || 'clank28',
+            workspace: config.agent?.workspace || DEFAULT_AGENT_WORKSPACE,
+            identity: config.agent?.identity || DEFAULT_AGENT_IDENTITY,
         })
 
         if (agent.provider.initialize) {
@@ -186,7 +192,7 @@ async function terminalChat(deps: ChatDeps): Promise<void> {
             text = (text as string).trim()
 
             if (!text) continue
-            if (['exit', 'quit', '/exit', '/quit'].includes(text.toLowerCase())) break
+            if (isExitCommand(text)) break
 
             if (text.toLowerCase() === '/model') {
                 const models = agent.provider.getAvailableModels()

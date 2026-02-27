@@ -3,6 +3,10 @@ import path from 'path'
 import * as p from '@clack/prompts'
 import pc from 'picocolors'
 import { parseCsvList } from '../common/text.js'
+import {
+    WHATSAPP_SETUP_AUTH_TIMEOUT_MS,
+    WHATSAPP_SETUP_POLL_INTERVAL_MS,
+} from '../common/time.js'
 
 type SetupDeps = {
     backToMenu: () => Promise<void>
@@ -101,7 +105,7 @@ class SetupWizard {
                         if (timeout) clearTimeout(timeout)
                         resolve()
                     }
-                }, 1000)
+                }, WHATSAPP_SETUP_POLL_INTERVAL_MS)
 
                 adapter.start().catch(reject)
                 timeout = setTimeout(() => {
@@ -110,7 +114,7 @@ class SetupWizard {
                         adapter.stop().catch(() => {})
                         reject(new Error('Authentication timed out. Please try again.'))
                     }
-                }, 120000)
+                }, WHATSAPP_SETUP_AUTH_TIMEOUT_MS)
             })
 
             spinner.stop('WhatsApp authenticated successfully!')

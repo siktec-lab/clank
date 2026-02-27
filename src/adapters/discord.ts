@@ -1,6 +1,8 @@
 import { Client, GatewayIntentBits, Partials, Message as DiscordMessage } from 'discord.js'
 import BaseAdapter from './base.js'
 import { Message } from '../types/index.js'
+import { DISCORD_MESSAGE_MAX_LENGTH } from '../common/platform-limits.js'
+import { splitByMaxLength } from '../common/text.js'
 
 /**
  * Discord adapter using discord.js
@@ -42,7 +44,7 @@ export default class DiscordAdapter extends BaseAdapter {
 
         this.client.once('clientReady', async () => {
             let p: any
-            try { p = await import('@clack/prompts') } catch (e) { p = { log: { success: console.log } } }
+            try { p = await import('@clack/prompts') } catch (_e) { p = { log: { success: console.log } } }
             p.log.success(`[Discord] Connected as ${this.client?.user?.tag}`)
             p.log.success('[Discord] Adapter started')
         })
@@ -65,40 +67,17 @@ export default class DiscordAdapter extends BaseAdapter {
 
         const channel = await this.client.channels.fetch(chatId)
         if (!channel || !channel.isSendable()) {
-             throw new Error(`Invalid or non-sendable channel ID: ${chatId}`)
+            throw new Error(`Invalid or non-sendable channel ID: ${chatId}`)
         }
 
-        // Discord has a 2000 character limit per message
-        if (text.length > 2000) {
-            const chunks = this.splitMessage(text, 2000)
+        if (text.length > DISCORD_MESSAGE_MAX_LENGTH) {
+            const chunks = splitByMaxLength(text, DISCORD_MESSAGE_MAX_LENGTH)
             for (const chunk of chunks) {
                 await channel.send(chunk)
             }
         } else {
             await channel.send(text)
         }
-    }
-
-    splitMessage(text: string, maxLength: number): string[] {
-        const chunks = []
-        let remaining = text
-        while (remaining.length > 0) {
-            if (remaining.length <= maxLength) {
-                chunks.push(remaining)
-                break
-            }
-            // Find a good break point
-            let breakPoint = remaining.lastIndexOf('\n', maxLength)
-            if (breakPoint === -1 || breakPoint < maxLength / 2) {
-                breakPoint = remaining.lastIndexOf(' ', maxLength)
-            }
-            if (breakPoint === -1 || breakPoint < maxLength / 2) {
-                breakPoint = maxLength
-            }
-            chunks.push(remaining.substring(0, breakPoint))
-            remaining = remaining.substring(breakPoint).trim()
-        }
-        return chunks
     }
 
     async sendTyping(chatId: string): Promise<void> {
@@ -108,7 +87,7 @@ export default class DiscordAdapter extends BaseAdapter {
             if (channel && channel.isSendable()) {
                 await channel.sendTyping()
             }
-        } catch (err) {
+        } catch (_err) {
             // Ignore
         }
     }
@@ -140,8 +119,8 @@ export default class DiscordAdapter extends BaseAdapter {
                     if (!text) {
                         text = '[Image]'
                     }
-                } catch (err: any) {
-                    console.error('[Discord] Failed to download image:', err.message)
+                } catch (_err: any) {
+                    console.error('[Discord] Failed to download image:', _err.message)
                 }
             }
         }

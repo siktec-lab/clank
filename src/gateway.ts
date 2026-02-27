@@ -201,8 +201,8 @@ class Gateway {
         p.log.info(pc.cyan(`\n🔌 Gateway Engine Active [${config.agentId}]`))
 
         // Log platform security settings:
-        const platforms = ['whatsapp', 'imessage', 'telegram', 'signal', 'discord']
-        for (const plat of platforms) {
+        const { PLATFORM_NAMES } = await import('./common/platforms.js')
+        for (const plat of PLATFORM_NAMES) {
             const platConfig = (config as any)[plat]
             if (!platConfig?.enabled) continue
             const dms = platConfig.allowedDMs?.length ? platConfig.allowedDMs.join(', ') : 'NONE'

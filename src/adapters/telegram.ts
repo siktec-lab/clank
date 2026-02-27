@@ -1,5 +1,7 @@
 import TelegramBot from 'node-telegram-bot-api'
 import BaseAdapter from './base.js'
+import { TELEGRAM_MESSAGE_MAX_LENGTH } from '../common/platform-limits.js'
+import { splitByMaxLength } from '../common/text.js'
 
 /**
  * Telegram adapter using node-telegram-bot-api
@@ -53,9 +55,8 @@ export default class TelegramAdapter extends BaseAdapter {
             throw new Error('Telegram not connected')
         }
 
-        // Telegram has a 4096 character limit per message
-        if (text.length > 4096) {
-            const chunks = this.splitMessage(text, 4096)
+        if (text.length > TELEGRAM_MESSAGE_MAX_LENGTH) {
+            const chunks = splitByMaxLength(text, TELEGRAM_MESSAGE_MAX_LENGTH)
             for (const chunk of chunks) {
                 await this.bot.sendMessage(chatId, chunk)
             }
@@ -64,33 +65,11 @@ export default class TelegramAdapter extends BaseAdapter {
         }
     }
 
-    splitMessage(text: string, maxLength: number): string[] {
-        const chunks = []
-        let remaining = text
-        while (remaining.length > 0) {
-            if (remaining.length <= maxLength) {
-                chunks.push(remaining)
-                break
-            }
-            // Find a good break point
-            let breakPoint = remaining.lastIndexOf('\n', maxLength)
-            if (breakPoint === -1 || breakPoint < maxLength / 2) {
-                breakPoint = remaining.lastIndexOf(' ', maxLength)
-            }
-            if (breakPoint === -1 || breakPoint < maxLength / 2) {
-                breakPoint = maxLength
-            }
-            chunks.push(remaining.substring(0, breakPoint))
-            remaining = remaining.substring(breakPoint).trim()
-        }
-        return chunks
-    }
-
     async sendTyping(chatId: string): Promise<void> {
         if (!this.bot) return
         try {
             await this.bot.sendChatAction(chatId, 'typing')
-        } catch (err) {
+        } catch (_err) {
             // Ignore
         }
     }
@@ -123,8 +102,8 @@ export default class TelegramAdapter extends BaseAdapter {
                 if (!text) {
                     text = '[Image]'
                 }
-            } catch (err: any) {
-                console.error('[Telegram] Failed to download image:', err.message)
+            } catch (_err: any) {
+                console.error('[Telegram] Failed to download image:', _err.message)
             }
         }
 

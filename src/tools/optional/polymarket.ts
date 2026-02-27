@@ -20,8 +20,8 @@ export function getPolymarketTools(config: { privateKey: string }) {
             // Read-only client without wallet
             client = new ClobClient('https://clob.polymarket.com', 137)
         }
-    } catch (e: any) {
-        console.error('[Polymarket] Failed to initialize client:', e.message)
+    } catch (_e: any) {
+        console.error('[Polymarket] Failed to initialize client:', _e.message)
     }
 
     return {

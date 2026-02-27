@@ -6,12 +6,10 @@ import makeWASocket, {
 } from '@whiskeysockets/baileys'
 import qrcode from 'qrcode-terminal'
 import pino from 'pino'
-import path from 'path'
-import { fileURLToPath } from 'url'
+import { getWhatsAppAuthDir } from '../common/paths.js'
 import BaseAdapter from './base.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const AUTH_DIR = path.join(__dirname, '..', 'auth_whatsapp')
+const AUTH_DIR = getWhatsAppAuthDir()
 
 /**
  * WhatsApp adapter using Baileys
