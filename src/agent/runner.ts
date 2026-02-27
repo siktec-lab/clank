@@ -1,62 +1,62 @@
-import { EventEmitter } from 'events'
-import AIAgent from './ai-agent.js'
-import SessionManager from '../sessions/manager.js'
-import { ChatAdapter } from '../types/index.js'
+import { EventEmitter } from 'events';
+import AIAgent from './ai-agent.js';
+import SessionManager from '../sessions/manager.js';
+import { ChatAdapter } from '../types/index.js';
 
 /**
  * Agent run coordinator with task queue
  * Uses AI Agent directly instead of HTTP server
  */
 export default class AgentRunner extends EventEmitter {
-    sessionManager: SessionManager
-    agent: AIAgent
-    providerName: string
-    queues: Map<string, { items: any[], processing: boolean }>
-    globalStats: { totalQueued: number, totalProcessed: number, totalFailed: number }
-    mcpServers?: any
+    sessionManager: SessionManager;
+    agent: AIAgent;
+    providerName: string;
+    queues: Map<string, { items: any[], processing: boolean }>;
+    globalStats: { totalQueued: number, totalProcessed: number, totalFailed: number };
+    mcpServers?: any;
 
     constructor(sessionManager: SessionManager, config: any = {}) {
-        super()
-        this.sessionManager = sessionManager
-        this.agent = new AIAgent(config)
-        this.providerName = this.agent.providerName
-        this.queues = new Map() // sessionKey -> { items: [], processing: boolean }
+        super();
+        this.sessionManager = sessionManager;
+        this.agent = new AIAgent(config);
+        this.providerName = this.agent.providerName;
+        this.queues = new Map(); // sessionKey -> { items: [], processing: boolean }
         this.globalStats = {
             totalQueued: 0,
             totalProcessed: 0,
             totalFailed: 0
-        }
+        };
 
         // Forward agent events
-        this.agent.on('run:start', (data: any) => this.emit('agent:start', data))
-        this.agent.on('run:text', (data: any) => this.emit('agent:text', data))
-        this.agent.on('run:tool', (data: any) => this.emit('agent:tool', data))
-        this.agent.on('run:complete', (data: any) => this.emit('agent:complete', data))
-        this.agent.on('run:error', (data: any) => this.emit('agent:error', data))
+        this.agent.on('run:start', (data: any) => this.emit('agent:start', data));
+        this.agent.on('run:text', (data: any) => this.emit('agent:text', data));
+        this.agent.on('run:tool', (data: any) => this.emit('agent:tool', data));
+        this.agent.on('run:complete', (data: any) => this.emit('agent:complete', data));
+        this.agent.on('run:error', (data: any) => this.emit('agent:error', data));
     }
 
     /**
    * Get queue status for a session
    */
     getQueueStatus(sessionKey: string): { pending: number, processing: boolean } {
-        const queue = this.queues.get(sessionKey)
-        if (!queue) return { pending: 0, processing: false }
+        const queue = this.queues.get(sessionKey);
+        if (!queue) return { pending: 0, processing: false };
         return {
             pending: queue.items.length,
             processing: queue.processing
-        }
+        };
     }
 
     /**
    * Get global queue stats
    */
     getGlobalStats(): any {
-        let totalPending = 0
-        let activeSessions = 0
+        let totalPending = 0;
+        let activeSessions = 0;
 
         for (const [_, queue] of this.queues) {
-            totalPending += queue.items.length
-            if (queue.processing) activeSessions++
+            totalPending += queue.items.length;
+            if (queue.processing) activeSessions++;
         }
 
         return {
@@ -64,7 +64,7 @@ export default class AgentRunner extends EventEmitter {
             totalPending,
             activeSessions,
             totalSessions: this.queues.size
-        }
+        };
     }
 
     /**
@@ -72,15 +72,15 @@ export default class AgentRunner extends EventEmitter {
    */
     extractPlatform(sessionKey: string): string {
     // Format: agent:<agentId>:<platform>:<type>:<id>
-        const parts = sessionKey.split(':')
-        return parts[2] || 'unknown'
+        const parts = sessionKey.split(':');
+        return parts[2] || 'unknown';
     }
 
     /**
    * Set MCP servers config (called from gateway after Composio init)
    */
     setMcpServers(mcpServers: any): void {
-        this.mcpServers = mcpServers
+        this.mcpServers = mcpServers;
     }
 
     /**
@@ -88,11 +88,11 @@ export default class AgentRunner extends EventEmitter {
    */
     async enqueueRun(sessionKey: string, message: string, adapter: ChatAdapter, chatId: string, image: any = null): Promise<any> {
         if (!this.queues.has(sessionKey)) {
-            this.queues.set(sessionKey, { items: [], processing: false })
+            this.queues.set(sessionKey, { items: [], processing: false });
         }
 
-        const queue = this.queues.get(sessionKey)!
-        const position = queue.items.length + (queue.processing ? 1 : 0)
+        const queue = this.queues.get(sessionKey)!;
+        const position = queue.items.length + (queue.processing ? 1 : 0);
 
         return new Promise((resolve, reject) => {
             const run = {
@@ -106,85 +106,85 @@ export default class AgentRunner extends EventEmitter {
                 resolve,
                 reject,
                 queuedAt: Date.now()
-            }
+            };
 
-            queue.items.push(run)
-            this.globalStats.totalQueued++
+            queue.items.push(run);
+            this.globalStats.totalQueued++;
 
             this.emit('queued', {
                 runId: run.id,
                 sessionKey,
                 position,
                 queueLength: queue.items.length
-            })
+            });
 
             if (position > 0) {
-                console.log(`[Queue] Message queued at position ${position} for ${sessionKey}`)
+                console.log(`[Queue] Message queued at position ${position} for ${sessionKey}`);
             }
 
-            this.processQueue(sessionKey)
-        })
+            this.processQueue(sessionKey);
+        });
     }
 
     /**
    * Process the queue for a session
    */
     async processQueue(sessionKey: string): Promise<void> {
-        const queue = this.queues.get(sessionKey)
+        const queue = this.queues.get(sessionKey);
         if (!queue || queue.processing || queue.items.length === 0) {
-            return
+            return;
         }
 
-        queue.processing = true
+        queue.processing = true;
 
         while (queue.items.length > 0) {
-            const run = queue.items.shift()
-            const waitTime = Date.now() - run.queuedAt
+            const run = queue.items.shift();
+            const waitTime = Date.now() - run.queuedAt;
 
             this.emit('processing', {
                 runId: run.id,
                 sessionKey,
                 waitTimeMs: waitTime,
                 remainingInQueue: queue.items.length
-            })
+            });
 
             if (waitTime > 1000) {
-                console.log(`[Queue] Processing after ${Math.round(waitTime / 1000)}s wait`)
+                console.log(`[Queue] Processing after ${Math.round(waitTime / 1000)}s wait`);
             }
 
             try {
-                const response: any = await this.executeRun(run)
-                this.globalStats.totalProcessed++
+                const response: any = await this.executeRun(run);
+                this.globalStats.totalProcessed++;
 
                 this.emit('completed', {
                     runId: run.id,
                     sessionKey,
                     processingTimeMs: Date.now() - run.queuedAt
-                })
+                });
 
-                run.resolve(response)
+                run.resolve(response);
             } catch (error: any) {
-                this.globalStats.totalFailed++
+                this.globalStats.totalFailed++;
 
                 this.emit('failed', {
                     runId: run.id,
                     sessionKey,
                     error: error.message
-                })
+                });
 
-                run.reject(error)
+                run.reject(error);
             }
         }
 
-        queue.processing = false
+        queue.processing = false;
 
         // Clean up empty queues
         setTimeout(() => {
-            const q = this.queues.get(sessionKey)
+            const q = this.queues.get(sessionKey);
             if (q && q.items.length === 0 && !q.processing) {
-                this.queues.delete(sessionKey)
+                this.queues.delete(sessionKey);
             }
-        }, 60000)
+        }, 60000);
     }
 
     /**
@@ -192,36 +192,36 @@ export default class AgentRunner extends EventEmitter {
    * Sends approval prompts to the user via the adapter and parses their reply.
    */
     createMessagingCanUseTool(adapter: ChatAdapter | null, chatId: string | null): any {
-        const gateway = this.agent.gateway
-        if (!gateway) return undefined
+        const gateway = this.agent.gateway;
+        if (!gateway) return undefined;
 
         return async (toolName: string, input: any, options: any) => {
             // Handle AskUserQuestion specially — format as numbered options
             if (toolName === 'AskUserQuestion') {
-                const questions = input.questions || []
-                let prompt = ''
+                const questions = input.questions || [];
+                let prompt = '';
                 for (const q of questions) {
-                    prompt += `${q.question}\n\n`
+                    prompt += `${q.question}\n\n`;
                     if (q.options) {
                         q.options.forEach((opt: any, i: number) => {
-                            prompt += `${i + 1}) ${opt.label}`
-                            if (opt.description) prompt += ` — ${opt.description}`
-                            prompt += '\n'
-                        })
+                            prompt += `${i + 1}) ${opt.label}`;
+                            if (opt.description) prompt += ` — ${opt.description}`;
+                            prompt += '\n';
+                        });
                     }
-                    prompt += '\nReply with a number or type your answer.'
+                    prompt += '\nReply with a number or type your answer.';
                 }
 
-                const reply = await gateway.waitForApproval(chatId, adapter, prompt.trim())
+                const reply = await gateway.waitForApproval(chatId, adapter, prompt.trim());
                 if (!reply) {
-                    return { behavior: 'deny', message: 'No response received (timed out).' }
+                    return { behavior: 'deny', message: 'No response received (timed out).' };
                 }
 
                 // Parse numbered selection or pass through as free text
-                const num = parseInt(reply.trim())
-                const firstQuestion = questions[0]
+                const num = parseInt(reply.trim());
+                const firstQuestion = questions[0];
                 if (firstQuestion?.options && num >= 1 && num <= firstQuestion.options.length) {
-                    const selected = firstQuestion.options[num - 1]
+                    const selected = firstQuestion.options[num - 1];
                     return {
                         behavior: 'allow',
                         updatedInput: {
@@ -231,7 +231,7 @@ export default class AgentRunner extends EventEmitter {
                                 answer: selected.label
                             }]
                         }
-                    }
+                    };
                 }
 
                 return {
@@ -243,55 +243,55 @@ export default class AgentRunner extends EventEmitter {
                             answer: reply.trim()
                         }]
                     }
-                }
+                };
             }
 
             // Standard tool approval
-            const reason = options.decisionReason || ''
-            let prompt = `Claude wants to use: ${toolName}`
-            if (reason) prompt += `\n${reason}`
+            const reason = options.decisionReason || '';
+            let prompt = `Claude wants to use: ${toolName}`;
+            if (reason) prompt += `\n${reason}`;
 
             // Show relevant input details
-            const inputStr = JSON.stringify(input, null, 2)
+            const inputStr = JSON.stringify(input, null, 2);
             if (inputStr.length < 500) {
-                prompt += `\n\n${inputStr}`
+                prompt += `\n\n${inputStr}`;
             }
-            prompt += '\n\nReply Y to allow, N to deny.'
+            prompt += '\n\nReply Y to allow, N to deny.';
 
-            const reply = await gateway.waitForApproval(chatId, adapter, prompt)
+            const reply = await gateway.waitForApproval(chatId, adapter, prompt);
             if (!reply) {
-                return { behavior: 'deny', message: 'No response received (timed out).', interrupt: true }
+                return { behavior: 'deny', message: 'No response received (timed out).', interrupt: true };
             }
 
-            const answer = reply.trim().toLowerCase()
+            const answer = reply.trim().toLowerCase();
             if (answer === 'y' || answer === 'yes') {
-                return { behavior: 'allow', updatedInput: input }
+                return { behavior: 'allow', updatedInput: input };
             }
 
-            return { behavior: 'deny', message: reply.trim() || 'User denied the action.' }
-        }
+            return { behavior: 'deny', message: reply.trim() || 'User denied the action.' };
+        };
     }
 
     /**
    * Execute a single agent run with streaming messages
    */
     async executeRun(run: any): Promise<string> {
-        const { sessionKey, message, adapter, chatId, image, mcpServers } = run
-        const platform = this.extractPlatform(sessionKey)
+        const { sessionKey, message, adapter, chatId, image, mcpServers } = run;
+        const platform = this.extractPlatform(sessionKey);
 
         // Record user message in transcript
         this.sessionManager.appendTranscript(sessionKey, {
             role: 'user',
             content: message,
             hasImage: !!image
-        })
+        });
 
         // Create canUseTool callback for messaging platforms
-        const canUseTool = this.createMessagingCanUseTool(adapter, chatId)
+        const canUseTool = this.createMessagingCanUseTool(adapter, chatId);
 
         try {
-            let currentText = ''
-            let fullText = ''
+            let currentText = '';
+            let fullText = '';
 
             for await (const chunk of this.agent.run({
                 message,
@@ -304,19 +304,19 @@ export default class AgentRunner extends EventEmitter {
             })) {
                 // Accumulate text
                 if (chunk.type === 'text') {
-                    currentText += chunk.content
-                    fullText += chunk.content
+                    currentText += chunk.content;
+                    fullText += chunk.content;
                 }
 
                 // Tool called - send accumulated text first
                 if (chunk.type === 'tool_use' && currentText.trim()) {
-                    await adapter?.sendMessage(chatId, currentText.trim())
-                    currentText = ''
+                    await adapter?.sendMessage(chatId, currentText.trim());
+                    currentText = '';
                 }
 
                 // Done - send any remaining text
                 if (chunk.type === 'done' && currentText.trim()) {
-                    await adapter?.sendMessage(chatId, currentText.trim())
+                    await adapter?.sendMessage(chatId, currentText.trim());
                 }
             }
 
@@ -324,12 +324,12 @@ export default class AgentRunner extends EventEmitter {
             this.sessionManager.appendTranscript(sessionKey, {
                 role: 'assistant',
                 content: fullText
-            })
+            });
 
-            return fullText
+            return fullText;
         } catch (error) {
-            console.error(`Agent run failed for ${sessionKey}:`, error)
-            throw error
+            console.error(`Agent run failed for ${sessionKey}:`, error);
+            throw error;
         }
     }
 
@@ -337,6 +337,6 @@ export default class AgentRunner extends EventEmitter {
    * Abort a running query
    */
     abort(sessionKey: string): boolean {
-        return this.agent.abort(sessionKey)
+        return this.agent.abort(sessionKey);
     }
 }

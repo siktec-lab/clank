@@ -1,10 +1,10 @@
-import { spawn, execFile, ChildProcess } from 'child_process'
-import path from 'path'
-import os from 'os'
-import BaseAdapter from './base.js'
+import { spawn, execFile, ChildProcess } from 'child_process';
+import path from 'path';
+import os from 'os';
+import BaseAdapter from './base.js';
 
 // Path to imsg binary
-const IMSG_PATH = process.env.IMSG_PATH || path.join(os.homedir(), 'bin', 'imsg')
+const IMSG_PATH = process.env.IMSG_PATH || path.join(os.homedir(), 'bin', 'imsg');
 
 /**
  * iMessage adapter using imsg CLI
@@ -12,14 +12,14 @@ const IMSG_PATH = process.env.IMSG_PATH || path.join(os.homedir(), 'bin', 'imsg'
  * - Uses `imsg send` for sending messages
  */
 export default class iMessageAdapter extends BaseAdapter {
-    platform = 'imessage'
-    watchProcess: ChildProcess | null
-    buffer: string
+    platform = 'imessage';
+    watchProcess: ChildProcess | null;
+    buffer: string;
 
     constructor(config: any) {
-        super(config)
-        this.watchProcess = null
-        this.buffer = ''
+        super(config);
+        this.watchProcess = null;
+        this.buffer = '';
     }
 
     async start(): Promise<void> {
@@ -27,69 +27,69 @@ export default class iMessageAdapter extends BaseAdapter {
             // Spawn imsg watch with JSON output
             this.watchProcess = spawn(IMSG_PATH, ['watch', '--json'], {
                 stdio: ['ignore', 'pipe', 'pipe']
-            })
+            });
 
             this.watchProcess!.on('error', (err: any) => {
-                console.error('[iMessage] Failed to start imsg watch:', err.message)
-                console.log('[iMessage] Make sure imsg is installed at:', IMSG_PATH)
-                console.log('[iMessage] Grant Full Disk Access to your terminal in System Settings > Privacy & Security')
-                reject(err)
-            })
+                console.error('[iMessage] Failed to start imsg watch:', err.message);
+                console.log('[iMessage] Make sure imsg is installed at:', IMSG_PATH);
+                console.log('[iMessage] Grant Full Disk Access to your terminal in System Settings > Privacy & Security');
+                reject(err);
+            });
 
             this.watchProcess!.on('close', (code: any) => {
-                console.log(`[iMessage] Watch process exited with code ${code}`)
-                this.watchProcess = null
-            })
+                console.log(`[iMessage] Watch process exited with code ${code}`);
+                this.watchProcess = null;
+            });
 
             // Handle stdout (JSON messages)
             this.watchProcess!.stdout!.on('data', (data: any) => {
-                this.handleData(data.toString())
-            })
+                this.handleData(data.toString());
+            });
 
             // Handle stderr
             this.watchProcess!.stderr!.on('data', (data: any) => {
-                const msg = data.toString().trim()
+                const msg = data.toString().trim();
                 if (msg) {
-                    console.error('[iMessage] stderr:', msg)
+                    console.error('[iMessage] stderr:', msg);
                 }
-            })
+            });
 
             // Give it a moment to start watching
             setTimeout(() => {
                 if (this.watchProcess && !this.watchProcess.killed) {
-                    console.log('[iMessage] Adapter started, watching for messages...')
-                    resolve()
+                    console.log('[iMessage] Adapter started, watching for messages...');
+                    resolve();
                 }
-            }, 1000)
-        })
+            }, 1000);
+        });
     }
 
     async stop(): Promise<void> {
         if (this.watchProcess) {
-            this.watchProcess.kill()
-            this.watchProcess = null
+            this.watchProcess.kill();
+            this.watchProcess = null;
         }
-        console.log('[iMessage] Adapter stopped')
+        console.log('[iMessage] Adapter stopped');
     }
 
     /**
    * Handle incoming data from imsg watch
    */
     handleData(data: string): void {
-        this.buffer += data
-        const lines = this.buffer.split('\n')
-        this.buffer = lines.pop() || '' // Keep incomplete line
+        this.buffer += data;
+        const lines = this.buffer.split('\n');
+        this.buffer = lines.pop() || ''; // Keep incomplete line
 
         for (const line of lines) {
-            if (!line.trim()) continue
+            if (!line.trim()) continue;
 
             try {
-                const json = JSON.parse(line)
-                this.handleMessage(json)
+                const json = JSON.parse(line);
+                this.handleMessage(json);
             } catch (_err: any) {
                 // Might be a log line, not JSON
                 if (!line.startsWith('[') && !line.includes('watching')) {
-                    console.log('[iMessage] Non-JSON output:', line)
+                    console.log('[iMessage] Non-JSON output:', line);
                 }
             }
         }
@@ -103,22 +103,22 @@ export default class iMessageAdapter extends BaseAdapter {
     // rowid, guid, chat_id, chat_identifier, handle_id, sender, text, date, is_from_me, attachments, etc.
 
         // Ignore messages from self
-        if (msg.is_from_me) return
+        if (msg.is_from_me) return;
 
         // Extract message details
-        const chatId = msg.chat_id?.toString() || msg.chat_identifier
-        const text = msg.text
-        const sender = msg.sender || msg.handle_id
+        const chatId = msg.chat_id?.toString() || msg.chat_identifier;
+        const text = msg.text;
+        const sender = msg.sender || msg.handle_id;
 
-        if (!chatId || !text) return
+        if (!chatId || !text) return;
 
         // Determine if group chat (chat_identifier usually contains multiple participants for groups)
-        const isGroup = msg.chat_identifier?.includes(',') || msg.participants?.length > 2
+        const isGroup = msg.chat_identifier?.includes(',') || msg.participants?.length > 2;
 
         // Check for mentions (simplified - look for @ patterns)
-        const mentions = []
+        const mentions = [];
         if (text.includes('@')) {
-            mentions.push('potential')
+            mentions.push('potential');
         }
 
         const message = {
@@ -129,36 +129,36 @@ export default class iMessageAdapter extends BaseAdapter {
             sender,
             mentions,
             raw: msg
-        }
+        };
 
-        console.log(`[iMessage] Received: "${text.substring(0, 50)}${text.length > 50 ? '...' : ''}" from ${sender}`)
+        console.log(`[iMessage] Received: "${text.substring(0, 50)}${text.length > 50 ? '...' : ''}" from ${sender}`);
 
         // Check if we should respond
         if (!this.shouldRespond(message, this.config)) {
-            console.log('[iMessage] Skipping - not in allowlist or mention required')
-            return
+            console.log('[iMessage] Skipping - not in allowlist or mention required');
+            return;
         }
 
         // Emit message to handler
-        this.emitMessage(message)
+        this.emitMessage(message);
     }
 
     async sendMessage(chatId: string, text: string): Promise<void> {
         return new Promise((resolve, reject) => {
             // Use imsg send command
-            const args = ['send', '--chat-id', chatId.toString(), '--text', text]
+            const args = ['send', '--chat-id', chatId.toString(), '--text', text];
 
             execFile(IMSG_PATH, args, (error, stdout, stderr) => {
                 if (error) {
-                    console.error('[iMessage] Failed to send message:', error.message)
-                    if (stderr) console.error('[iMessage] stderr:', stderr)
-                    reject(error)
-                    return
+                    console.error('[iMessage] Failed to send message:', error.message);
+                    if (stderr) console.error('[iMessage] stderr:', stderr);
+                    reject(error);
+                    return;
                 }
 
-                console.log('[iMessage] Message sent successfully')
-                resolve()
-            })
-        })
+                console.log('[iMessage] Message sent successfully');
+                resolve();
+            });
+        });
     }
 }

@@ -1,6 +1,6 @@
-import { spawn, ChildProcessWithoutNullStreams } from 'child_process'
-import { createInterface } from 'readline'
-import BaseAdapter from './base.js'
+import { spawn, ChildProcessWithoutNullStreams } from 'child_process';
+import { createInterface } from 'readline';
+import BaseAdapter from './base.js';
 
 /**
  * Signal adapter using signal-cli
@@ -8,24 +8,24 @@ import BaseAdapter from './base.js'
  * Install: https://github.com/AsamK/signal-cli
  */
 export default class SignalAdapter extends BaseAdapter {
-    platform = 'signal'
-    process: ChildProcessWithoutNullStreams | null
-    phoneNumber: string
-    signalCliPath: string
+    platform = 'signal';
+    process: ChildProcessWithoutNullStreams | null;
+    phoneNumber: string;
+    signalCliPath: string;
 
     constructor(config: any) {
-        super(config)
-        this.process = null
-        this.phoneNumber = config.phoneNumber
-        this.signalCliPath = config.signalCliPath || 'signal-cli'
+        super(config);
+        this.process = null;
+        this.phoneNumber = config.phoneNumber;
+        this.signalCliPath = config.signalCliPath || 'signal-cli';
     }
 
     async start(): Promise<void> {
         if (!this.phoneNumber) {
-            throw new Error('Signal phone number is required in config')
+            throw new Error('Signal phone number is required in config');
         }
 
-        console.log('[Signal] Starting signal-cli daemon...')
+        console.log('[Signal] Starting signal-cli daemon...');
 
         // Start signal-cli in JSON-RPC mode
         this.process = spawn(this.signalCliPath, [
@@ -33,102 +33,102 @@ export default class SignalAdapter extends BaseAdapter {
             'jsonRpc'
         ], {
             stdio: ['pipe', 'pipe', 'pipe']
-        })
+        });
 
-        const rl = createInterface({ input: this.process.stdout })
+        const rl = createInterface({ input: this.process.stdout });
 
         rl.on('line', async (line: string) => {
             try {
-                const data = JSON.parse(line)
+                const data = JSON.parse(line);
                 if (data.method === 'receive') {
-                    await this.handleMessage(data.params)
+                    await this.handleMessage(data.params);
                 }
             } catch (_err) {
                 // Not JSON or parse error, ignore
             }
-        })
+        });
 
         this.process.stderr.on('data', (data: any) => {
-            const msg = data.toString().trim()
+            const msg = data.toString().trim();
             if (msg && !msg.includes('DEBUG')) {
-                console.error('[Signal]', msg)
+                console.error('[Signal]', msg);
             }
-        })
+        });
 
         this.process.on('error', (err: any) => {
-            console.error('[Signal] Process error:', err.message)
-        })
+            console.error('[Signal] Process error:', err.message);
+        });
 
         this.process.on('close', (code: any) => {
-            console.log('[Signal] Process exited with code:', code)
-            this.process = null
-        })
+            console.log('[Signal] Process exited with code:', code);
+            this.process = null;
+        });
 
-        console.log(`[Signal] Connected as ${this.phoneNumber}`)
-        console.log('[Signal] Adapter started')
+        console.log(`[Signal] Connected as ${this.phoneNumber}`);
+        console.log('[Signal] Adapter started');
     }
 
     async stop(): Promise<void> {
         if (this.process) {
-            this.process.kill()
-            this.process = null
+            this.process.kill();
+            this.process = null;
         }
-        console.log('[Signal] Adapter stopped')
+        console.log('[Signal] Adapter stopped');
     }
 
     async sendMessage(chatId: string, text: string): Promise<void> {
         return new Promise((resolve, reject) => {
-            const isGroup = chatId.startsWith('group.')
+            const isGroup = chatId.startsWith('group.');
 
             const args = [
                 '-u', this.phoneNumber,
                 'send',
                 '-m', text
-            ]
+            ];
 
             if (isGroup) {
-                args.push('-g', chatId.replace('group.', ''))
+                args.push('-g', chatId.replace('group.', ''));
             } else {
-                args.push(chatId)
+                args.push(chatId);
             }
 
-            const proc = spawn(this.signalCliPath, args)
+            const proc = spawn(this.signalCliPath, args);
 
             proc.on('close', (code: any) => {
                 if (code === 0) {
-                    resolve()
+                    resolve();
                 } else {
-                    reject(new Error(`signal-cli exited with code ${code}`))
+                    reject(new Error(`signal-cli exited with code ${code}`));
                 }
-            })
+            });
 
-            proc.on('error', reject)
-        })
+            proc.on('error', reject);
+        });
     }
 
     async handleMessage(params: any): Promise<void> {
-        const envelope = params?.envelope
-        if (!envelope) return
+        const envelope = params?.envelope;
+        if (!envelope) return;
 
         // Skip our own messages
-        if (envelope.source === this.phoneNumber) return
+        if (envelope.source === this.phoneNumber) return;
 
-        const dataMessage = envelope.dataMessage
-        if (!dataMessage) return
+        const dataMessage = envelope.dataMessage;
+        if (!dataMessage) return;
 
-        const text = dataMessage.message || ''
-        if (!text) return
+        const text = dataMessage.message || '';
+        if (!text) return;
 
-        const isGroup = !!dataMessage.groupInfo
+        const isGroup = !!dataMessage.groupInfo;
         const chatId = isGroup
             ? `group.${dataMessage.groupInfo.groupId}`
-            : envelope.source
+            : envelope.source;
 
-        const sender = envelope.source
+        const sender = envelope.source;
 
         // Check for mentions
-        const mentions = dataMessage.mentions || []
-        const isMentioned = mentions.some((m: any) => m.number === this.phoneNumber)
+        const mentions = dataMessage.mentions || [];
+        const isMentioned = mentions.some((m: any) => m.number === this.phoneNumber);
 
         const message = {
             id: `signal_${Date.now()}`,
@@ -139,12 +139,12 @@ export default class SignalAdapter extends BaseAdapter {
             mentions: isMentioned ? ['self'] : [],
             image: undefined, // TODO: Handle attachments
             raw: envelope
-        }
+        };
 
         if (!this.shouldRespond(message, this.config)) {
-            return
+            return;
         }
 
-        this.emitMessage(message)
+        this.emitMessage(message);
     }
 }

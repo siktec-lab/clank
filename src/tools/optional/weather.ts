@@ -1,5 +1,5 @@
-import { tool } from 'ai'
-import { z } from 'zod'
+import { tool } from 'ai';
+import { z } from 'zod';
 
 export function getWeatherTool() {
     return {
@@ -11,16 +11,16 @@ export function getWeatherTool() {
             execute: async ({ location }: { location: string }) => {
                 try {
                     // wttr.in format=3 gives a nice concise string like: "London: 🌦 +11°C"
-                    const response = await fetch(`https://wttr.in/${encodeURIComponent(location)}?format=3`)
+                    const response = await fetch(`https://wttr.in/${encodeURIComponent(location)}?format=3`);
                     if (!response.ok) {
-                        return JSON.stringify({ success: false, error: `Failed to fetch weather: ${response.statusText}` })
+                        return JSON.stringify({ success: false, error: `Failed to fetch weather: ${response.statusText}` });
                     }
-                    const text = await response.text()
-                    return JSON.stringify({ success: true, location, weather: text.trim() })
+                    const text = await response.text();
+                    return JSON.stringify({ success: true, location, weather: text.trim() });
                 } catch (err: any) {
-                    return JSON.stringify({ success: false, error: err.message })
+                    return JSON.stringify({ success: false, error: err.message });
                 }
             }
         } as any)
-    }
+    };
 }

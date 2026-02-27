@@ -1,13 +1,13 @@
-import { AgentProvider } from '../types/index.js'
+import { AgentProvider } from '../types/index.js';
 
 /**
  * Base provider interface for AI agent providers.
  * All providers must implement these methods.
  */
 export class BaseProvider implements AgentProvider {
-    config: any
-    sessions: Map<string, string>
-    currentModel: string | null
+    config: any;
+    sessions: Map<string, string>;
+    currentModel: string | null;
 
     constructor(config: any = {}) {
         this.config = config;

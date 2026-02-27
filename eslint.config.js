@@ -17,6 +17,10 @@ export default tseslint.config(
       "@stylistic/indent": ["warn", 4, {
           "SwitchCase": 1
       }],
+      "semi": ["warn", "always"],
+      "no-multiple-empty-lines": ["warn", { "max": 1, "maxEOF": 1, "maxBOF": 0 }],
+      "no-multi-spaces": ["warn", { "ignoreEOLComments": false }],
+      "no-trailing-spaces": "warn",
       "@typescript-eslint/no-explicit-any": "off",
       "@typescript-eslint/ban-ts-comment": "off",
       "@typescript-eslint/no-unused-vars": ["warn", { 

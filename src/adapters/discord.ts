@@ -1,25 +1,25 @@
-import { Client, GatewayIntentBits, Partials, Message as DiscordMessage } from 'discord.js'
-import BaseAdapter from './base.js'
-import { Message } from '../types/index.js'
-import { DISCORD_MESSAGE_MAX_LENGTH } from '../common/platform-limits.js'
-import { splitByMaxLength } from '../common/text.js'
+import { Client, GatewayIntentBits, Partials, Message as DiscordMessage } from 'discord.js';
+import BaseAdapter from './base.js';
+import { Message } from '../types/index.js';
+import { DISCORD_MESSAGE_MAX_LENGTH } from '../common/platform-limits.js';
+import { splitByMaxLength } from '../common/text.js';
 
 /**
  * Discord adapter using discord.js
  * Supports text and image messages
  */
 export default class DiscordAdapter extends BaseAdapter {
-    platform = 'discord'
-    client: Client | null
+    platform = 'discord';
+    client: Client | null;
 
     constructor(config: any) {
-        super(config)
-        this.client = null
+        super(config);
+        this.client = null;
     }
 
     async start(): Promise<void> {
         if (!this.config.token) {
-            throw new Error('Discord bot token is required. Get one from the Discord Developer Portal')
+            throw new Error('Discord bot token is required. Get one from the Discord Developer Portal');
         }
 
         this.client = new Client({
@@ -30,62 +30,62 @@ export default class DiscordAdapter extends BaseAdapter {
                 GatewayIntentBits.DirectMessages
             ],
             partials: [Partials.Channel, Partials.Message]
-        })
+        });
 
         // Handle incoming messages
         this.client.on('messageCreate', async (msg: DiscordMessage) => {
-            await this.handleMessage(msg)
-        })
+            await this.handleMessage(msg);
+        });
 
         // Handle errors
         this.client.on('error', (err: any) => {
-            console.error('[Discord] Error:', err.message)
-        })
+            console.error('[Discord] Error:', err.message);
+        });
 
         this.client.once('clientReady', async () => {
-            let p: any
-            try { p = await import('@clack/prompts') } catch (_e) { p = { log: { success: console.log } } }
-            p.log.success(`[Discord] Connected as ${this.client?.user?.tag}`)
-            p.log.success('[Discord] Adapter started')
-        })
+            let p: any;
+            try { p = await import('@clack/prompts'); } catch (_e) { p = { log: { success: console.log } }; }
+            p.log.success(`[Discord] Connected as ${this.client?.user?.tag}`);
+            p.log.success('[Discord] Adapter started');
+        });
 
-        await this.client.login(this.config.token)
+        await this.client.login(this.config.token);
     }
 
     async stop(): Promise<void> {
         if (this.client) {
-            this.client.destroy()
-            this.client = null
+            this.client.destroy();
+            this.client = null;
         }
-        console.log('[Discord] Adapter stopped')
+        console.log('[Discord] Adapter stopped');
     }
 
     async sendMessage(chatId: string, text: string): Promise<void> {
         if (!this.client) {
-            throw new Error('Discord not connected')
+            throw new Error('Discord not connected');
         }
 
-        const channel = await this.client.channels.fetch(chatId)
+        const channel = await this.client.channels.fetch(chatId);
         if (!channel || !channel.isSendable()) {
-            throw new Error(`Invalid or non-sendable channel ID: ${chatId}`)
+            throw new Error(`Invalid or non-sendable channel ID: ${chatId}`);
         }
 
         if (text.length > DISCORD_MESSAGE_MAX_LENGTH) {
-            const chunks = splitByMaxLength(text, DISCORD_MESSAGE_MAX_LENGTH)
+            const chunks = splitByMaxLength(text, DISCORD_MESSAGE_MAX_LENGTH);
             for (const chunk of chunks) {
-                await channel.send(chunk)
+                await channel.send(chunk);
             }
         } else {
-            await channel.send(text)
+            await channel.send(text);
         }
     }
 
     async sendTyping(chatId: string): Promise<void> {
-        if (!this.client) return
+        if (!this.client) return;
         try {
-            const channel = await this.client.channels.fetch(chatId)
+            const channel = await this.client.channels.fetch(chatId);
             if (channel && channel.isSendable()) {
-                await channel.sendTyping()
+                await channel.sendTyping();
             }
         } catch (_err) {
             // Ignore
@@ -94,48 +94,48 @@ export default class DiscordAdapter extends BaseAdapter {
 
     async handleMessage(msg: DiscordMessage): Promise<void> {
         // Ignore bot messages
-        if (msg.author.bot) return
+        if (msg.author.bot) return;
 
-        const chatId = msg.channelId
-        const isGroup = msg.guild !== null
-        const sender = msg.author.id
+        const chatId = msg.channelId;
+        const isGroup = msg.guild !== null;
+        const sender = msg.author.id;
 
         // Extract text
-        let text = msg.content || ''
+        let text = msg.content || '';
 
         // Check for image attachments
-        let image = null
+        let image = null;
         if (msg.attachments.size > 0) {
-            const attachment = msg.attachments.first()
+            const attachment = msg.attachments.first();
             if (attachment && attachment.contentType && attachment.contentType.startsWith('image/')) {
                 try {
-                    const response = await fetch(attachment.url)
-                    const buffer = Buffer.from(await response.arrayBuffer())
+                    const response = await fetch(attachment.url);
+                    const buffer = Buffer.from(await response.arrayBuffer());
                     image = {
                         data: buffer.toString('base64'),
                         mediaType: attachment.contentType
-                    }
-                    console.log(`[Discord] Image downloaded, size: ${buffer.length}`)
+                    };
+                    console.log(`[Discord] Image downloaded, size: ${buffer.length}`);
                     if (!text) {
-                        text = '[Image]'
+                        text = '[Image]';
                     }
                 } catch (_err: any) {
-                    console.error('[Discord] Failed to download image:', _err.message)
+                    console.error('[Discord] Failed to download image:', _err.message);
                 }
             }
         }
 
-        if (!text && !image) return
+        if (!text && !image) return;
 
         // Check for bot mention
-        const botId = this.client?.user?.id
-        const botMentioned = botId && msg.mentions.has(botId)
+        const botId = this.client?.user?.id;
+        const botMentioned = botId && msg.mentions.has(botId);
 
         // Remove bot mention from text
         if (botMentioned && botId) {
             // Regex to match <@ID> or <@!ID>
-            const mentionRegex = new RegExp(`<@!?${botId}>`, 'g')
-            text = text.replace(mentionRegex, '').trim()
+            const mentionRegex = new RegExp(`<@!?${botId}>`, 'g');
+            text = text.replace(mentionRegex, '').trim();
         }
 
         const message: Message = {
@@ -147,12 +147,12 @@ export default class DiscordAdapter extends BaseAdapter {
             mentions: botMentioned ? ['self'] : [],
             image: image ? image : undefined,
             raw: msg
-        }
+        };
 
         if (!this.shouldRespond(message, this.config)) {
-            return
+            return;
         }
 
-        this.emitMessage(message)
+        this.emitMessage(message);
     }
 }

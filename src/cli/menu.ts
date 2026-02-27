@@ -1,4 +1,4 @@
-import * as p from '@clack/prompts'
+import * as p from '@clack/prompts';
 
 type MenuHandlers = {
     chat: () => Promise<void>
@@ -17,19 +17,19 @@ type MenuContext = {
 }
 
 class Menu {
-    handlers: MenuHandlers
-    context: MenuContext
+    handlers: MenuHandlers;
+    context: MenuContext;
 
     constructor(handlers: MenuHandlers, context: MenuContext) {
-        this.handlers = handlers
-        this.context = context
+        this.handlers = handlers;
+        this.context = context;
     }
 
     async show(): Promise<void> {
-        await this.context.printHeader()
+        await this.context.printHeader();
 
-        const defaultProvider = await this.context.getProvider()
-        p.note(`Current Provider: ${defaultProvider}`, 'Settings')
+        const defaultProvider = await this.context.getProvider();
+        p.note(`Current Provider: ${defaultProvider}`, 'Settings');
 
         const choice = await p.select({
             message: 'What would you like to do?',
@@ -44,39 +44,38 @@ class Menu {
                 { value: 'provider', label: '8) Change provider' },
                 { value: 'exit', label: '9) Exit' }
             ]
-        })
+        });
 
         if (p.isCancel(choice) || choice === 'exit') {
-            p.outro('Goodbye!')
-            process.exit(0)
+            p.outro('Goodbye!');
+            process.exit(0);
         }
 
         switch (choice) {
             case 'chat':
-                return this.handlers.chat()
+                return this.handlers.chat();
             case 'gateway':
-                return this.handlers.gateway()
+                return this.handlers.gateway();
             case 'gateway-bg':
-                return this.handlers.gatewayBackground()
+                return this.handlers.gatewayBackground();
             case 'stop':
-                return this.handlers.stop()
+                return this.handlers.stop();
             case 'setup':
-                return this.handlers.setup()
+                return this.handlers.setup();
             case 'config':
-                await this.handlers.showConfig()
-                await p.text({ message: 'Press Enter to continue', initialValue: '' })
-                return this.show()
+                await this.handlers.showConfig();
+                await p.text({ message: 'Press Enter to continue', initialValue: '' });
+                return this.show();
             case 'test':
-                return this.handlers.test()
+                return this.handlers.test();
             case 'provider':
-                return this.handlers.provider()
+                return this.handlers.provider();
             default:
-                return this.show()
+                return this.show();
         }
     }
 
 }
 
-export default Menu
-
+export default Menu;
 

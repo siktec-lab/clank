@@ -1,9 +1,9 @@
-import { tool } from 'ai'
-import { z } from 'zod'
-import { execFile } from 'child_process'
-import { promisify } from 'util'
+import { tool } from 'ai';
+import { z } from 'zod';
+import { execFile } from 'child_process';
+import { promisify } from 'util';
 
-const execFileAsync = promisify(execFile)
+const execFileAsync = promisify(execFile);
 
 /**
  * Run an AppleScript snippet via osascript
@@ -12,10 +12,10 @@ async function runOsascript(script: string) {
     try {
         const { stdout, stderr } = await execFileAsync('osascript', ['-e', script], {
             timeout: 30000
-        })
-        return { success: true, output: stdout.trim(), stderr: stderr.trim() || undefined }
+        });
+        return { success: true, output: stdout.trim(), stderr: stderr.trim() || undefined };
     } catch (err: any) {
-        return { success: false, error: err.message, stderr: err.stderr?.trim() }
+        return { success: false, error: err.message, stderr: err.stderr?.trim() };
     }
 }
 
@@ -24,11 +24,11 @@ async function runOsascript(script: string) {
  */
 export function getAppleScriptTools() {
     if (process.platform !== 'darwin') {
-        console.log('[AppleScript] Not on macOS, skipping AppleScript tools')
-        return {}
+        console.log('[AppleScript] Not on macOS, skipping AppleScript tools');
+        return {};
     }
 
-    console.log('[AppleScript] Tools available')
+    console.log('[AppleScript] Tools available');
 
     return {
         applescript_run_script: tool({
@@ -37,8 +37,8 @@ export function getAppleScriptTools() {
                 script: z.string().describe('The AppleScript code to execute')
             }),
             execute: async ({ script }: { script: string }) => {
-                const result = await runOsascript(script)
-                return JSON.stringify(result, null, 2)
+                const result = await runOsascript(script);
+                return JSON.stringify(result, null, 2);
             }
         }),
 
@@ -48,10 +48,10 @@ export function getAppleScriptTools() {
             execute: async () => {
                 const result = await runOsascript(
                     'tell application "System Events" to get name of every process whose background only is false'
-                )
+                );
                 return result.success
                     ? `Running apps: ${result.output}`
-                    : `Error: ${result.error}`
+                    : `Error: ${result.error}`;
             }
         }),
 
@@ -63,10 +63,10 @@ export function getAppleScriptTools() {
             execute: async ({ app_name }: { app_name: string }) => {
                 const result = await runOsascript(
                     `tell application "${app_name}" to activate`
-                )
+                );
                 return result.success
                     ? `Activated ${app_name}`
-                    : `Error: ${result.error}`
+                    : `Error: ${result.error}`;
             }
         }),
 
@@ -79,16 +79,16 @@ export function getAppleScriptTools() {
             execute: async ({ message, title }: { message: string; title?: string }) => {
                 const titlePart = title
                     ? ` with title "${title}"`
-                    : ''
+                    : '';
                 const result = await runOsascript(
                     `display notification "${message}"${titlePart}`
-                )
+                );
                 return result.success
                     ? 'Notification displayed'
-                    : `Error: ${result.error}`
+                    : `Error: ${result.error}`;
             }
         })
-    }
+    };
 }
 
-export default { getAppleScriptTools }
+export default { getAppleScriptTools };

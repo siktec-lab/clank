@@ -3,14 +3,14 @@
  * Centralizes platform names, environment variable mappings, and platform-specific configs
  */
 
-export const PLATFORM_NAMES = ['whatsapp', 'discord', 'telegram', 'signal', 'imessage'] as const
+export const PLATFORM_NAMES = ['whatsapp', 'discord', 'telegram', 'signal', 'imessage'] as const;
 
 export type Platform = typeof PLATFORM_NAMES[number]
 
 /**
  * Platforms supported by tools (excludes discord which uses message events)
  */
-export const PLATFORMS_FOR_TOOLS = ['whatsapp', 'imessage', 'telegram', 'signal'] as const
+export const PLATFORMS_FOR_TOOLS = ['whatsapp', 'imessage', 'telegram', 'signal'] as const;
 
 /**
  * Environment variable names for each platform
@@ -37,7 +37,7 @@ export const PLATFORM_ENV_VARS: Record<Platform, { allowedDms: string; allowedGr
         allowedDms: 'IMESSAGE_ALLOWED_DMS',
         allowedGroups: 'IMESSAGE_ALLOWED_GROUPS',
     },
-}
+};
 
 /**
  * Bot token environment variable names
@@ -45,16 +45,16 @@ export const PLATFORM_ENV_VARS: Record<Platform, { allowedDms: string; allowedGr
 export const PLATFORM_TOKEN_ENV_VARS: Partial<Record<Platform, string>> = {
     telegram: 'TELEGRAM_BOT_TOKEN',
     discord: 'DISCORD_BOT_TOKEN',
-}
+};
 
 /**
  * Platform-specific phone number env var
  */
-export const SIGNAL_PHONE_NUMBER_ENV = 'SIGNAL_PHONE_NUMBER'
+export const SIGNAL_PHONE_NUMBER_ENV = 'SIGNAL_PHONE_NUMBER';
 
 /**
  * Check if platform is valid
  */
 export function isPlatform(name: unknown): name is Platform {
-    return typeof name === 'string' && PLATFORM_NAMES.includes(name as Platform)
+    return typeof name === 'string' && PLATFORM_NAMES.includes(name as Platform);
 }

@@ -1,12 +1,12 @@
-import { existsSync } from 'fs'
-import path from 'path'
-import * as p from '@clack/prompts'
-import pc from 'picocolors'
-import { parseCsvList } from '../common/text.js'
+import { existsSync } from 'fs';
+import path from 'path';
+import * as p from '@clack/prompts';
+import pc from 'picocolors';
+import { parseCsvList } from '../common/text.js';
 import {
     WHATSAPP_SETUP_AUTH_TIMEOUT_MS,
     WHATSAPP_SETUP_POLL_INTERVAL_MS,
-} from '../common/time.js'
+} from '../common/time.js';
 
 type SetupDeps = {
     backToMenu: () => Promise<void>
@@ -16,10 +16,10 @@ type SetupDeps = {
 }
 
 class SetupWizard {
-    deps: SetupDeps
+    deps: SetupDeps;
 
     constructor(deps: SetupDeps) {
-        this.deps = deps
+        this.deps = deps;
     }
 
     async run(): Promise<void> {
@@ -32,93 +32,93 @@ class SetupWizard {
                 { value: 'imessage', label: '4) iMessage (macOS only)' },
                 { value: 'back', label: '5) Back to main menu' }
             ]
-        })
+        });
 
         if (p.isCancel(choice) || choice === 'back') {
-            await this.deps.backToMenu()
-            return
+            await this.deps.backToMenu();
+            return;
         }
 
         switch (choice) {
             case 'whatsapp':
-                await this.setupWhatsApp()
-                break
+                await this.setupWhatsApp();
+                break;
             case 'telegram':
-                await this.setupTelegram()
-                break
+                await this.setupTelegram();
+                break;
             case 'signal':
-                await this.setupSignal()
-                break
+                await this.setupSignal();
+                break;
             case 'imessage':
-                await this.setupiMessage()
-                break
+                await this.setupiMessage();
+                break;
         }
 
-        await this.run()
+        await this.run();
     }
 
     async setupWhatsApp(): Promise<void> {
-        p.log.info(pc.cyan('📱 WhatsApp Setup'))
-        const waAuthPath = path.join(this.deps.appDir, 'auth_whatsapp')
+        p.log.info(pc.cyan('📱 WhatsApp Setup'));
+        const waAuthPath = path.join(this.deps.appDir, 'auth_whatsapp');
 
         if (existsSync(waAuthPath)) {
-            p.log.success('WhatsApp is already authenticated!')
-            const reauth = await p.confirm({ message: 'Re-authenticate (scan new QR)?' })
+            p.log.success('WhatsApp is already authenticated!');
+            const reauth = await p.confirm({ message: 'Re-authenticate (scan new QR)?' });
             if (reauth) {
-                const fs = await import('fs')
-                fs.rmSync(waAuthPath, { recursive: true, force: true })
+                const fs = await import('fs');
+                fs.rmSync(waAuthPath, { recursive: true, force: true });
             } else {
-                await this.deps.updateConfig('whatsapp', { enabled: true })
-                p.log.success('WhatsApp enabled!')
-                return
+                await this.deps.updateConfig('whatsapp', { enabled: true });
+                p.log.success('WhatsApp enabled!');
+                return;
             }
         }
 
-        const enable = await p.confirm({ message: 'Enable and authenticate WhatsApp now?' })
+        const enable = await p.confirm({ message: 'Enable and authenticate WhatsApp now?' });
         if (!enable) {
-            await this.deps.updateConfig('whatsapp', { enabled: false })
-            p.log.info('WhatsApp disabled.')
-            return
+            await this.deps.updateConfig('whatsapp', { enabled: false });
+            p.log.info('WhatsApp disabled.');
+            return;
         }
 
-        p.log.info('Starting WhatsApp authentication. A QR code will appear below.')
-        const spinner = p.spinner()
-        spinner.start('Connecting...')
+        p.log.info('Starting WhatsApp authentication. A QR code will appear below.');
+        const spinner = p.spinner();
+        spinner.start('Connecting...');
 
         try {
-            const { default: WhatsAppAdapter } = await import('../adapters/whatsapp.js')
+            const { default: WhatsAppAdapter } = await import('../adapters/whatsapp.js');
             const adapter = new WhatsAppAdapter({
                 enabled: true,
                 allowedDMs: ['*'],
                 allowedGroups: [],
                 respondToMentionsOnly: true,
-            })
+            });
 
             await new Promise<void>((resolve, reject) => {
-                let connected = false
-                let timeout: NodeJS.Timeout | null = null
+                let connected = false;
+                let timeout: NodeJS.Timeout | null = null;
 
                 const checkConnection = setInterval(() => {
                     if (adapter.sock?.user?.id) {
-                        connected = true
-                        clearInterval(checkConnection)
-                        if (timeout) clearTimeout(timeout)
-                        resolve()
+                        connected = true;
+                        clearInterval(checkConnection);
+                        if (timeout) clearTimeout(timeout);
+                        resolve();
                     }
-                }, WHATSAPP_SETUP_POLL_INTERVAL_MS)
+                }, WHATSAPP_SETUP_POLL_INTERVAL_MS);
 
-                adapter.start().catch(reject)
+                adapter.start().catch(reject);
                 timeout = setTimeout(() => {
-                    clearInterval(checkConnection)
+                    clearInterval(checkConnection);
                     if (!connected) {
-                        adapter.stop().catch(() => {})
-                        reject(new Error('Authentication timed out. Please try again.'))
+                        adapter.stop().catch(() => {});
+                        reject(new Error('Authentication timed out. Please try again.'));
                     }
-                }, WHATSAPP_SETUP_AUTH_TIMEOUT_MS)
-            })
+                }, WHATSAPP_SETUP_AUTH_TIMEOUT_MS);
+            });
 
-            spinner.stop('WhatsApp authenticated successfully!')
-            await adapter.stop()
+            spinner.stop('WhatsApp authenticated successfully!');
+            await adapter.stop();
 
             const groupChoice = await p.select({
                 message: 'Group Message Settings:',
@@ -127,76 +127,76 @@ class SetupWizard {
                     { value: 'dms', label: '2) DMs only (ignore all groups)' },
                     { value: 'specific', label: '3) Specific groups only' }
                 ]
-            })
+            });
 
-            let allowedGroups: string[] = []
+            let allowedGroups: string[] = [];
             if (groupChoice === 'all') {
-                allowedGroups = ['*']
-                p.log.success('Will respond in all groups when @mentioned')
+                allowedGroups = ['*'];
+                p.log.success('Will respond in all groups when @mentioned');
             } else if (groupChoice === 'specific') {
-                const groups = await p.text({ message: 'Enter group JIDs (comma-separated):' })
+                const groups = await p.text({ message: 'Enter group JIDs (comma-separated):' });
                 if (!p.isCancel(groups)) {
-                    allowedGroups = parseCsvList(groups as string)
+                    allowedGroups = parseCsvList(groups as string);
                 }
-                p.log.success(`Will respond in ${allowedGroups.length} specific group(s)`)
+                p.log.success(`Will respond in ${allowedGroups.length} specific group(s)`);
             } else {
-                p.log.success('DMs only - groups disabled')
+                p.log.success('DMs only - groups disabled');
             }
-            await this.deps.updateConfigFull('whatsapp', { enabled: true, allowedGroups })
+            await this.deps.updateConfigFull('whatsapp', { enabled: true, allowedGroups });
         } catch (err: any) {
-            spinner.stop('Authentication failed: ' + err.message)
+            spinner.stop('Authentication failed: ' + err.message);
         }
     }
 
     async setupTelegram(): Promise<void> {
-        p.log.info(pc.blue('🤖 Telegram Setup'))
-        const enable = await p.confirm({ message: 'Enable Telegram adapter?' })
+        p.log.info(pc.blue('🤖 Telegram Setup'));
+        const enable = await p.confirm({ message: 'Enable Telegram adapter?' });
         if (enable) {
-            const token = await p.text({ message: 'Enter your bot token:' })
+            const token = await p.text({ message: 'Enter your bot token:' });
             if (!p.isCancel(token) && token.trim()) {
-                await this.deps.updateConfig('telegram', { enabled: true, token: token.trim() })
-                p.log.success('Telegram configured!')
+                await this.deps.updateConfig('telegram', { enabled: true, token: token.trim() });
+                p.log.success('Telegram configured!');
             } else {
-                p.log.warn('No token provided, Telegram not enabled.')
+                p.log.warn('No token provided, Telegram not enabled.');
             }
         } else {
-            await this.deps.updateConfig('telegram', { enabled: false })
-            p.log.info('Telegram disabled.')
+            await this.deps.updateConfig('telegram', { enabled: false });
+            p.log.info('Telegram disabled.');
         }
     }
 
     async setupSignal(): Promise<void> {
-        p.log.info(pc.cyan('🔒 Signal Setup'))
-        const enable = await p.confirm({ message: 'Enable Signal adapter?' })
+        p.log.info(pc.cyan('🔒 Signal Setup'));
+        const enable = await p.confirm({ message: 'Enable Signal adapter?' });
         if (enable) {
-            const phone = await p.text({ message: 'Enter your Signal phone number (e.g., +1234567890):' })
-            const cliPath = await p.text({ message: 'Path to signal-cli (press Enter for default):', initialValue: 'signal-cli' })
+            const phone = await p.text({ message: 'Enter your Signal phone number (e.g., +1234567890):' });
+            const cliPath = await p.text({ message: 'Path to signal-cli (press Enter for default):', initialValue: 'signal-cli' });
             if (!p.isCancel(phone) && phone.trim()) {
                 await this.deps.updateConfig('signal', {
                     enabled: true,
                     phoneNumber: phone.trim(),
                     signalCliPath: p.isCancel(cliPath) || !cliPath.trim() ? 'signal-cli' : cliPath.trim(),
-                })
-                p.log.success('Signal configured!')
+                });
+                p.log.success('Signal configured!');
             }
         } else {
-            await this.deps.updateConfig('signal', { enabled: false })
+            await this.deps.updateConfig('signal', { enabled: false });
         }
     }
 
     async setupiMessage(): Promise<void> {
-        p.log.info(pc.yellow('💬 iMessage Setup (macOS only)'))
-        const enable = await p.confirm({ message: 'Enable iMessage adapter?' })
+        p.log.info(pc.yellow('💬 iMessage Setup (macOS only)'));
+        const enable = await p.confirm({ message: 'Enable iMessage adapter?' });
         if (enable) {
-            await this.deps.updateConfig('imessage', { enabled: true })
-            p.log.success('iMessage enabled!')
+            await this.deps.updateConfig('imessage', { enabled: true });
+            p.log.success('iMessage enabled!');
         } else {
-            await this.deps.updateConfig('imessage', { enabled: false })
+            await this.deps.updateConfig('imessage', { enabled: false });
         }
     }
 }
 
 export function createSetupWizard(deps: SetupDeps): () => Promise<void> {
-    const wizard = new SetupWizard(deps)
-    return () => wizard.run()
+    const wizard = new SetupWizard(deps);
+    return () => wizard.run();
 }

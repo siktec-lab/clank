@@ -1,9 +1,9 @@
-import { readFileSync, existsSync } from 'fs'
-import { join, dirname } from 'path'
-import { fileURLToPath } from 'url'
+import { readFileSync, existsSync } from 'fs';
+import { join, dirname } from 'path';
+import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 /**
  * Resolves environment variables for any string value that starts with $.
@@ -12,25 +12,25 @@ const __dirname = dirname(__filename)
 function resolveEnvVars(obj: any): any {
     if (typeof obj === 'string') {
         if (obj.startsWith('$')) {
-            const envVar = obj.slice(1)
-            return process.env[envVar] || ''
+            const envVar = obj.slice(1);
+            return process.env[envVar] || '';
         }
-        return obj
+        return obj;
     }
-    
+
     if (Array.isArray(obj)) {
-        return obj.map(item => resolveEnvVars(item))
+        return obj.map(item => resolveEnvVars(item));
     }
-    
+
     if (typeof obj === 'object' && obj !== null) {
-        const resolved: any = {}
+        const resolved: any = {};
         for (const key in obj) {
-            resolved[key] = resolveEnvVars(obj[key])
+            resolved[key] = resolveEnvVars(obj[key]);
         }
-        return resolved
+        return resolved;
     }
-    
-    return obj
+
+    return obj;
 }
 
 /**
@@ -38,18 +38,18 @@ function resolveEnvVars(obj: any): any {
  * Values starting with $ are resolved from environment variables.
  */
 export function loadIdentityConfig(identity: string): any {
-    const configPath = join(__dirname, '../../data/identities', identity, 'config.json')
-    
+    const configPath = join(__dirname, '../../data/identities', identity, 'config.json');
+
     if (!existsSync(configPath)) {
-        return {}
+        return {};
     }
-    
+
     try {
-        const fileContent = readFileSync(configPath, 'utf-8')
-        const parsedJson = JSON.parse(fileContent)
-        return resolveEnvVars(parsedJson)
+        const fileContent = readFileSync(configPath, 'utf-8');
+        const parsedJson = JSON.parse(fileContent);
+        return resolveEnvVars(parsedJson);
     } catch (e: any) {
-        console.error(`[IdentityConfig] Error loading config.json for identity '${identity}':`, e.message)
-        return {}
+        console.error(`[IdentityConfig] Error loading config.json for identity '${identity}':`, e.message);
+        return {};
     }
 }
