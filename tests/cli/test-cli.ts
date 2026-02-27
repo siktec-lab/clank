@@ -1,6 +1,6 @@
 /**
  * CLI Smoke Test
- * 
+ *
  * Tests that the CLI module loads correctly and the AIAgent
  * can be instantiated from the CLI context.
  */

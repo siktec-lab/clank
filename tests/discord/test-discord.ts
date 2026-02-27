@@ -1,9 +1,9 @@
 /**
  * Discord Adapter Smoke Test
- * 
+ *
  * Tests that the Discord adapter module loads correctly and
  * can be constructed without actually connecting to Discord.
- * 
+ *
  * NOTE: This test does NOT connect to Discord. It only verifies
  * that the adapter class loads and can be instantiated.
  * For a live connection test, set DISCORD_BOT_TOKEN in .env

@@ -10,11 +10,11 @@ try {
         maxTurns: 3
     });
     console.log('✅ Agent instantiated successfully:', agent.providerName);
-    
+
     // Test a basic run query to see if the provider initializes and streamText is accessible
     const mockMessage = "Hello, what tools do you have?";
     console.log('Running test query...');
-    
+
     (async () => {
         try {
             const response = await agent.runAndCollect({
