@@ -1,8 +1,8 @@
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
+import { dirnameFromMetaUrl } from '../common/paths.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const __dirname = dirnameFromMetaUrl(import.meta.url)
 const TRANSCRIPTS_DIR = path.join(__dirname, '..', '..', 'data', 'transcripts')
 
 interface TranscriptEntry {

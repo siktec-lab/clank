@@ -1,29 +1,29 @@
 import { Config } from './types/index.js'
+import { mergeRuntimeConfig } from './cli/runtime-config.js'
+import { parseCsvList } from './common/text.js'
 
-const parseList = (env?: string): string[] => env ? env.split(',').map(s => s.trim()).filter(Boolean) : []
-
-const config: Config = {
+const baseConfig: Config = {
     agentId: 'clank',
 
     whatsapp: {
         enabled: false,
-        allowedDMs: parseList(process.env.WHATSAPP_ALLOWED_DMS),       // phone numbers, or '*' for all
-        allowedGroups: parseList(process.env.WHATSAPP_ALLOWED_GROUPS),  // group JIDs
+        allowedDMs: parseCsvList(process.env.WHATSAPP_ALLOWED_DMS),       // phone numbers, or '*' for all
+        allowedGroups: parseCsvList(process.env.WHATSAPP_ALLOWED_GROUPS),  // group JIDs
         respondToMentionsOnly: true
     },
 
     imessage: {
         enabled: false,
-        allowedDMs: parseList(process.env.IMESSAGE_ALLOWED_DMS),       // chat IDs, or '*' for all
-        allowedGroups: parseList(process.env.IMESSAGE_ALLOWED_GROUPS),
+        allowedDMs: parseCsvList(process.env.IMESSAGE_ALLOWED_DMS),       // chat IDs, or '*' for all
+        allowedGroups: parseCsvList(process.env.IMESSAGE_ALLOWED_GROUPS),
         respondToMentionsOnly: true
     },
 
     telegram: {
         enabled: false,
         token: process.env.TELEGRAM_BOT_TOKEN || '',
-        allowedDMs: parseList(process.env.TELEGRAM_ALLOWED_DMS),       // user IDs, or '*' for all
-        allowedGroups: parseList(process.env.TELEGRAM_ALLOWED_GROUPS),
+        allowedDMs: parseCsvList(process.env.TELEGRAM_ALLOWED_DMS),       // user IDs, or '*' for all
+        allowedGroups: parseCsvList(process.env.TELEGRAM_ALLOWED_GROUPS),
         respondToMentionsOnly: true
     },
 
@@ -31,16 +31,16 @@ const config: Config = {
         enabled: false,
         phoneNumber: process.env.SIGNAL_PHONE_NUMBER || '',
         signalCliPath: 'signal-cli',
-        allowedDMs: parseList(process.env.SIGNAL_ALLOWED_DMS),         // phone numbers, or '*' for all
-        allowedGroups: parseList(process.env.SIGNAL_ALLOWED_GROUPS),
+        allowedDMs: parseCsvList(process.env.SIGNAL_ALLOWED_DMS),         // phone numbers, or '*' for all
+        allowedGroups: parseCsvList(process.env.SIGNAL_ALLOWED_GROUPS),
         respondToMentionsOnly: true
     },
 
     discord: {
         enabled: true,
         token: process.env.DISCORD_BOT_TOKEN || '',
-        allowedDMs: parseList(process.env.DISCORD_ALLOWED_DMS),        // user IDs, or '*' for all
-        allowedGroups: parseList(process.env.DISCORD_ALLOWED_GROUPS),  // channel IDs, or '*' for all
+        allowedDMs: parseCsvList(process.env.DISCORD_ALLOWED_DMS),        // user IDs, or '*' for all
+        allowedGroups: parseCsvList(process.env.DISCORD_ALLOWED_GROUPS),  // channel IDs, or '*' for all
         respondToMentionsOnly: true
     },
 
@@ -63,5 +63,7 @@ const config: Config = {
         }
     }
 }
+
+const config = mergeRuntimeConfig(baseConfig)
 
 export default config
