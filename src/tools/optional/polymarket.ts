@@ -3,6 +3,21 @@ import { z } from 'zod';
 import { ClobClient } from '@polymarket/clob-client';
 import { ethers } from 'ethers';
 
+
+export type ToolResultBase = {
+    success: boolean;
+    error?: string;
+    [key: string]: unknown;
+}
+
+export type ToolResult<T extends Record<string, unknown> = Record<string, unknown>> = ToolResultBase & T;
+
+export type ToolPolymarketGetMarketsResult = ToolResult<{
+    count: number;
+    next_cursor?: string;
+    data: any[];
+}>;
+
 export function getPolymarketTools(config: { privateKey: string }) {
     // We safely handle cases where the private key isn't provided, allowing read-only tools to still function
     let client: ClobClient | null = null;
@@ -30,7 +45,7 @@ export function getPolymarketTools(config: { privateKey: string }) {
             inputSchema: z.object({
                 next_cursor: z.string().optional().describe('Pagination cursor for fetching more markets')
             }),
-            execute: async ({ next_cursor }: { next_cursor?: string }) => {
+            execute: async ({ next_cursor }: { next_cursor?: string }): Promise<ToolPolymarketGetMarketsResult> => {
                 if (!client) return JSON.stringify({ success: false, error: 'Polymarket client not initialized' });
                 try {
                     const markets = await client.getMarkets(next_cursor);
